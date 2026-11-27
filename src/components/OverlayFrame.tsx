@@ -4,7 +4,8 @@
  * - Single face: the overlay's real box is measured (at a settled frame), then it is moved and,
  *   if needed, scaled into the free band above the head (or below the chin) — computed from the
  *   face track (analyze_faces.py → plan.layout.faces) and the punch-in zoom at that moment.
- * - Split-screen: overlays are NOT drawn (both people stay visible, the host stays in the upper half). Put
+ * - Split-screen: seam overlays (VsSeam, SeamTicker, NameTags, SeamBadge, or any overlay with `props.seam: true`) are drawn on the
+ *   seam between the halves and get `speaker` ('top' | 'bottom'). The other on-face overlays are NOT drawn (both people stay visible, the host stays in the upper half). Put
  *   the graphic on a full-frame cutaway instead. `props.panel: true` brings back the old behaviour: a panel
  *   over the *listener's* half (plan.layout.speakers). `props.free: true` draws the overlay as is, anywhere
  *   (use it on top of a full-frame cut).
@@ -12,10 +13,12 @@
  */
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, Easing, Freeze, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {faceCardRect} from '../lib/faceCard';
 import {InsetOverride, useSafe} from '../lib/safe';
 import type {Backdrop, EditPlan, Look, Overlay} from '../types';
 import {SceneLook} from './Look';
 import {BackdropContext, SceneBg, type Tone} from './scenes/common';
+import {SEAM_OVERLAY_NAMES} from './overlays/split';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const EXTREME = Easing.bezier(0.85, 0, 0.15, 1);
@@ -65,6 +68,8 @@ export const overlayNeed = (o?: Overlay) => {
       return 60 + 101 * Math.max(1, Math.ceil(len(p.text) / 15)) * 0.7; // hooks may shrink a little
     case 'KeywordPop':
       return 150 + (len(p.text) > 17 ? 115 : 0) + (p.sub ? 75 : 0);
+    case 'GuestCard':
+      return 250;
     case 'StatBadge':
       return 270;
     case 'Sticker':
@@ -97,11 +102,17 @@ export const roomFor = (plan: EditPlan, s: number, e: number, W: number, H: numb
   return {start: s, end: e, scale: sc, y, hair: f.hair, band: [insets.top + 6 * u, y + f.hair * sc - m]};
 };
 
-const SKIP_ROOM = new Set(['ProgressBar', 'CTA', 'LowerThird']);
+const SKIP_ROOM = new Set(['ProgressBar', 'CTA', 'LowerThird', 'NewsTicker']);
 
 /** Room windows for every on-face overlay of a short (not during split-screen); merged when close. */
 export const roomWindows = (plan: EditPlan, W: number, H: number, insets: {top: number; bottom: number}): Room[] => {
-  if (plan.format !== 'short') return [];
+  if (plan.format === 'long') return [];
+  const fcard = faceCardRect(plan, W, H);
+  if (fcard) {
+    // persistent face window: every overlay gets the band above the hair; the window never moves
+    const u0 = Math.min(W, H) / 1080;
+    return [{start: -1000, end: 1e6, scale: 1, y: 0, hair: fcard.hair, band: [insets.top + 6 * u0, fcard.hair - 18 * u0]}];
+  }
   const out: Room[] = [];
   for (const o of plan.overlays ?? []) {
     if (SKIP_ROOM.has(o.component) || splitAt(plan, o.start, o.end)) continue;
@@ -219,13 +230,18 @@ export const OverlayFrame: React.FC<{plan: EditPlan; overlay: Overlay; index: nu
 }) => {
   const {width: W, height: H} = useVideoConfig();
   const safe = useSafe();
-  if (plan.format !== 'short' || SKIP.has(o.component)) return <>{render()}</>;
+  if (plan.format === 'long' || SKIP.has(o.component)) return <>{render()}</>;
   const props = (o.props ?? {}) as Record<string, unknown>;
   // `free`: draw it exactly where the component puts it (e.g. a hook title over a full-frame photo cut)
   if (props.free) return <>{render()}</>;
   const split = splitAt(plan, o.start, o.end);
   // A split-screen keeps both people in view: graphics go on full-frame cutaways, not on a half. `panel: true` opts in.
-  if (split && !props.panel) return null;
+  if (split && !props.panel) {
+    const speaker = speakerAt(plan, Math.max(o.start, split.start));
+    if (SEAM_OVERLAY_NAMES.has(o.component)) return <>{render({speaker})}</>;
+    if (props.seam) return <>{render({position: 'seam', tilt: 0})}</>;
+    return null;
+  }
   if (split) {
     const who = speakerAt(plan, Math.max(o.start, split.start));
     if (!who) return <>{render()}</>;
@@ -238,6 +254,7 @@ export const OverlayFrame: React.FC<{plan: EditPlan; overlay: Overlay; index: nu
       </HalfPanel>
     );
   }
+  if (SEAM_OVERLAY_NAMES.has(o.component)) return null; // seam overlays only exist during a split-screen
   if (SKIP_ROOM.has(o.component)) return <>{render()}</>;
   const card = roomWindows(plan, W, H, safe.insets).find((r) => o.start < r.end && o.end > r.start);
   const room = card ?? roomFor(plan, o.start, o.end, W, H, safe.insets, o);

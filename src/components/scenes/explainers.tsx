@@ -59,7 +59,7 @@ const TypingDots: React.FC<{size: number}> = ({size}) => {
 export const ChatMock: React.FC<Base & {title?: string; messages: Msg[]; tone?: Tone; placeholder?: string}> = ({
   title = 'AI chat',
   messages,
-  tone = 'secondary',
+  tone = 'paper',
   placeholder = 'Type a message…',
   durationInFrames,
 }) => {

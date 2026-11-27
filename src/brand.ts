@@ -5,7 +5,7 @@ import {theme} from './theme';
 /**
  * Visual identity, resolved from the active theme (src/theme/active.json, written by scripts/apply_brand.py
  * from a style preset + brand/brand.json). Components only use the semantic tokens below, so a different
- * brand or preset restyles everything. See .claude/skills/vertical-motion-editor/references/style-guide.md.
+ * brand or preset restyles everything. See .claude/skills/motion-editor/references/style-guide.md.
  *
  *   primary    the accent: the main box colour, the active caption word, highlights
  *   secondary  the deep brand field: scene background (tone "secondary")

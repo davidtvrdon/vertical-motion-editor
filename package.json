@@ -1,8 +1,8 @@
 {
-  "name": "vertical-motion-editor",
+  "name": "motion-editor",
   "version": "1.0.0",
   "private": false,
-  "description": "An AI-agent skill + Remotion engine that edits talking-head vertical video (TikTok / Reels / Shorts) with motion graphics, b-roll, captions and a branded outro",
+  "description": "An AI-agent skill + Remotion engine that edits talking-head video in any format (9:16 shorts, 4:5 and 1:1 feed posts, 16:9 long form) with motion graphics, b-roll, captions and a branded outro",
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "typecheck": "tsc --noEmit",
@@ -20,7 +20,12 @@
     "@remotion/renderer": "^4.0.529",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "remotion": "4.0.529"
+    "remotion": "4.0.529",
+    "d3-geo": "^3.1.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "@types/d3-geo": "^3.1.1",
+    "@types/topojson-client": "^3.1.5"
   },
   "devDependencies": {
     "@types/react": "19.2.2",

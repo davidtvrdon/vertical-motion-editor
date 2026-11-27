@@ -3,7 +3,8 @@
 
     python3 scripts/cut_by_words.py <project> --spans 44.8-58.1 91.8-118.9 [--gap 0.22] [--pad 0.07] [--dry]
 
-Needs projects/<p>/window_transcript.json (transcribe.py --input source_window.mp4, then rename transcript.json).
+Needs projects/<p>/transcript_window.json (splice_source.py saves it on its first run; or transcribe.py --input source_window.mp4
+and rename transcript.json to transcript_window.json). Afterwards run seam_check.py and map_transcript.py (no re-transcription).
 Spans are seconds of source_window.mp4. Inside a span the speech is cut into runs of words; a new run starts wherever
 two words are more than --gap seconds apart, and each run is padded by --pad on both sides (never into a neighbouring
 word). The runs are joined with 40 ms audio fades (splice_source.assemble).
@@ -28,7 +29,8 @@ def main() -> None:
     ap.add_argument("--dry", action="store_true")
     args = ap.parse_args()
     proj = project_dir(args.project)
-    words = load_json(proj / "window_transcript.json")["words"]
+    wt = proj / "transcript_window.json"
+    words = load_json(wt if wt.exists() else proj / "window_transcript.json")["words"]  # old name still accepted
     sil = silences(proj / "source_window.mp4", d=0.08)
     drop = {round(float(x), 1) for x in args.drop.split(",") if x}
 

@@ -109,7 +109,7 @@ npx remotion still src/index.ts PostRoll out/outro.png --frame=45    # the outro
 npm run studio                                                  # optional: GalleryShort lists every scene and overlay
 ```
 Iterate on anything they dislike (change flags, re-run `onboard.py`). When they are happy, tell them how to start:
-"Give me a vertical video and say *quick edit this*" and mention that a brief (medium level) or a shot list (advanced) gives them more control.
+"Give me a video (any shape: 9:16, 4:5, 1:1 or 16:9) and say *quick edit this*" and mention that a brief (medium level) or a shot list (advanced) gives them more control.
 Finish by running `python3 scripts/doctor.py --online` and reporting what works and what is still missing.
 
 ## What is stored where

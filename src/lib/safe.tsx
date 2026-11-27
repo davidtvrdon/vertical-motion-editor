@@ -21,20 +21,30 @@ export const SHORT_SAFE: Record<Exclude<Platform, 'youtube'>, Insets> = {
 /** 16:9 long form: classic 5% title-safe margin. */
 export const LONG_SAFE: Insets = {top: 60, bottom: 70, left: 96, right: 96};
 
+/** 4:5 and 1:1 feed posts: no platform UI covers the picture; an even margin keeps text off the rounded/cropped edges. */
+export const FEED_SAFE: Insets = {top: 70, bottom: 90, left: 64, right: 64};
+
+/** Layouts are designed for the tall 9:16 safe area; a square frame is shorter, so everything sized in `u` shrinks to fit. */
+export const FORMAT_U: Record<Format, number> = {short: 1, portrait: 1, square: 0.8, long: 1};
+
 export const insetsFor = (format: Format, platform: Platform = 'all'): Insets => {
   if (format === 'long' || platform === 'youtube') return LONG_SAFE;
+  if (format === 'portrait' || format === 'square') return FEED_SAFE;
   return SHORT_SAFE[platform] ?? SHORT_SAFE.all;
 };
 
 type Layout = {format: Format; platform: Platform; insets: Insets; uScale?: number};
 const LayoutContext = createContext<Layout>({format: 'short', platform: 'all', insets: SHORT_SAFE.all});
 
-export const LayoutProvider: React.FC<{format: Format; platform?: Platform; children: React.ReactNode}> = ({
+/** `uScale` enlarges everything sized by `u` (the Explainer overlay uses it: a scene in a small card needs bigger type). */
+export const LayoutProvider: React.FC<{format: Format; platform?: Platform; uScale?: number; insets?: Insets; children: React.ReactNode}> = ({
   format,
   platform = 'all',
+  uScale,
+  insets,
   children,
 }) => (
-  <LayoutContext.Provider value={{format, platform, insets: insetsFor(format, platform)}}>{children}</LayoutContext.Provider>
+  <LayoutContext.Provider value={{format, platform, insets: insets ?? insetsFor(format, platform), uScale: uScale ?? FORMAT_U[format] ?? 1}}>{children}</LayoutContext.Provider>
 );
 
 /**
@@ -67,7 +77,10 @@ export const useSafe = () => {
     width,
     height,
     u: (Math.min(width, height) / 1080) * (layout.uScale ?? 1),
-    isShort: layout.format === 'short',
+    /** a social-clip layout (9:16, 4:5 or 1:1): everything except 16:9 long form */
+    isShort: layout.format !== 'long',
+    /** the tall 9:16 frame specifically (platform UI insets, face card, split-screen) */
+    isTall: layout.format === 'short',
     x: insets.left,
     y: insets.top,
     w: width - insets.left - insets.right,

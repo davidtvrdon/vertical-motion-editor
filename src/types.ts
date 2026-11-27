@@ -5,7 +5,9 @@
  * project folder (it is used as Remotion's --public-dir).
  */
 
-export type Format = 'short' | 'long';
+/** short = 9:16 (TikTok, Reels, Shorts) · portrait = 4:5 (feed posts) · square = 1:1 · long = 16:9 (YouTube, talks, courses, podcasts).
+ *  Everything except `long` uses the social-clip layout (punchy rhythm, captions on, the no-cover face logic). */
+export type Format = 'short' | 'portrait' | 'square' | 'long';
 export type Platform = 'all' | 'tiktok' | 'reels' | 'shorts' | 'youtube';
 
 export type Word = {
@@ -18,7 +20,8 @@ export type Word = {
   speaker?: string;
 };
 
-export type Transition = 'cut' | 'whip' | 'zoom' | 'flash' | 'slide' | 'box';
+/** iris = circle opens from the centre, dip = a 4-frame dip to black before a hard cut, dots = halftone wipe (2026) */
+export type Transition = 'cut' | 'whip' | 'zoom' | 'flash' | 'slide' | 'box' | 'iris' | 'dip' | 'dots';
 
 export type Zoom = {
   start: number;
@@ -35,7 +38,10 @@ export type Zoom = {
 export type CutType = 'broll' | 'image' | 'scene';
 
 /** Background behind a full-frame scene (see src/components/scenes/backdrops.tsx). */
-export type Backdrop = 'classic' | 'circuit' | 'grid' | 'dots' | 'rays' | 'rings' | 'collage' | 'shapes' | 'split' | 'tape';
+/** 'classic' = the theme's signature background, 'icons' = dot grid + isometric icons, 'dotfield' / 'iconfield' = the moving dot field
+ *  (default under sceneBg 'field'), 'poster' = beige dot lattice + floating 3D poster icons (sceneBg 'poster' / faceCard);
+ *  'circuit' is the retired 2025 look and renders as classic. */
+export type Backdrop = 'classic' | 'circuit' | 'icons' | 'grid' | 'dots' | 'rays' | 'rings' | 'collage' | 'shapes' | 'split' | 'tape' | 'dotfield' | 'iconfield' | 'poster';
 
 export type Cut = {
   start: number;
@@ -58,17 +64,24 @@ export type Cut = {
   /** image / broll: map the picture into the brand palette (collage colour system):
    *  'duo' = dark shadows → paper highlights; 'primary' = dark → the primary colour; hides low-quality stock */
   tint?: 'duo' | 'primary';
+  /** b-roll / image: lift (>1) or darken (<1) the footage after the tint; dark stock looks heavy on light backdrops */
+  brightness?: number;
   /** scene: name of a full-frame animated scene (see src/components/scenes) */
   scene?: string;
   props?: Record<string, unknown>;
   /** scene: background; omitted = plan.sceneBg rotation (or the classic slab / blue circuit) */
   bg?: Backdrop;
+  /** scene with the `poster` backdrop: names of the icons (src/components/Icon.tsx) that float behind it */
+  icons?: string[];
   transition?: Transition;
   /** image / broll / media scenes: show the picture exactly as delivered (no grain, texture, aberration or tint).
    *  Use it for press kits and other media that must not be altered. */
   raw?: boolean;
   /** captions are kept over broll/image and hidden over scenes unless overridden */
   captions?: boolean;
+  /** where a number, claim or picture comes from ("Reuters", "IDC, Q3 2026", "reported by The Information").
+   *  Drawn as a small tag inside the cut, so it moves with the transition. Every real number on screen gets one. */
+  source?: string;
   /** --- bookkeeping, ignored by the renderer --- */
   spoken?: string;
   query?: string;
@@ -124,7 +137,7 @@ export type EditPlan = {
      * `x` is the speaker's face centre as a fraction of the SOURCE width (0–1). Output-timeline seconds;
      * outside every window `focusX` applies. Switch on the source's camera cuts.
      */
-    focusTrack?: {start: number; end: number; x: number}[];
+    focusTrack?: {start: number; end: number; x: number; /** faceCard only: show just this slice of the source width (a side-by-side two-shot: keep one person's half), y = face centre row */ region?: {x0: number; x1: number; y?: number}}[];
   };
   captions?: {
     enabled: boolean;
@@ -134,8 +147,9 @@ export type EditPlan = {
     /** words to render with the brand box highlight */
     emphasis?: string[];
     maxWords?: number;
-    /** omit to follow the theme: 'outline' (bold, outlined, active word in the primary colour) | 'clean' (soft shadow) */
-    style?: 'outline' | 'clean';
+    /** omit to follow the theme: 'outline' (bold, outlined, active word in the primary colour) | 'white' (white fill, dark outline,
+     *  no accent colour: the most legible) | 'plain' (UPPERCASE, airy tracking, no emphasis; goes with the poster look) | 'clean' (soft shadow) */
+    style?: 'outline' | 'white' | 'plain' | 'clean';
   };
   zooms?: Zoom[];
   cuts?: Cut[];
@@ -170,8 +184,16 @@ export type EditPlan = {
   };
   /** film look (grain, texture, aberration …); omit for the theme's defaults, false to switch off */
   look?: Look | false;
-  /** scene backgrounds: 'auto' rotates through all backdrops (different start per video); 'classic' = the theme's signature background */
-  sceneBg?: 'auto' | 'classic';
+  /** scene backgrounds: 'auto' rotates through all backdrops (different start per video); 'classic' = the theme's signature background;
+   *  'field' = a light moving dot field, alternating with floating icons on it, scene tones kept light;
+   *  'poster' = the poster backdrop (dot lattice + floating 3D icons) on every scene */
+  sceneBg?: 'auto' | 'classic' | 'field' | 'poster';
+  /**
+   * Keep the talking head in a smaller framed window (a crop of the source) on the poster background, all the time:
+   * captions sit below the window and never cover the face; overlays go in the band above.
+   * w, h, bottom are fractions of the frame (default 0.88 × 0.44, bottom edge at 0.622 of the height). Vertical formats only.
+   */
+  faceCard?: {w?: number; h?: number; bottom?: number};
   /** from scripts/detect_layout.py: stacked two-speaker stretches and an end card already burned into the source */
   layout?: {
     splitScreen?: {start: number; end: number}[];

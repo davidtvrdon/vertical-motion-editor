@@ -1,15 +1,18 @@
 /**
  * Scene backdrops: the layer behind every full-frame scene. `classic` is the theme's signature background
- * (see SceneBg in common.tsx) and `circuit` draws technical traces; the rest add variety so
+ * (see SceneBg in common.tsx) and `circuit` draws technical traces; `icons`, `dotfield`, `iconfield` and `poster`
+ * are light dot-grid backgrounds with floating icons (src/components/Icon.tsx); the rest add variety so
  * consecutive videos don't share the same background. All are low-contrast so the scene
  * content stays readable, and all take their colours from the scene's tone.
  * Choose per cut with `cut.bg`, or let `plan.sceneBg: "auto"` rotate them.
  */
 import React from 'react';
-import {AbsoluteFill, interpolate, random, useCurrentFrame, useVideoConfig} from 'remotion';
-import {alpha, colors, fonts, theme} from '../../brand';
+import {AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Icon} from '../Icon';
+import {alpha, colors, edge, fonts, theme} from '../../brand';
 import {clamp} from '../../lib/anim';
 import type {Backdrop} from '../../types';
+import {Poster} from './poster';
 
 export type BackdropColors = {bg: string; fg: string; dark: boolean};
 
@@ -225,8 +228,118 @@ const Tape: React.FC<BackdropColors & {text?: string}> = ({dark, text = `${(them
   );
 };
 
+/** Icons (src/components/Icon.tsx) drifting along the bottom and top edges over the dot grid. */
+const ICONS = ['monitor', 'cloud', 'robot', 'chat', 'server', 'wifi', 'headphones', 'mic', 'laptop', 'cursor', 'phone', 'chip', 'play', 'globe'];
+const Icons: React.FC<BackdropColors> = ({dark}) => {
+  const frame = useCurrentFrame();
+  const {width, height} = useVideoConfig();
+  const u = Math.min(width, height) / 1080;
+  const pitch = 54 * u;
+  const dot = dark ? 'rgba(255,255,255,0.16)' : alpha(colors.line, 0.2);
+  const row = (y: number, offset: number, count: number, size: number) =>
+    Array.from({length: count}, (_, i) => {
+      const name = ICONS[(offset + i * 3) % ICONS.length];
+      const x = ((i + 0.5) / count) * width;
+      const bob = Math.sin(Math.floor(frame / 2) / 22 + i * 1.3) * 9 * u;
+      return <Icon key={`${y}-${i}`} name={name} height={size} style={{position: 'absolute', left: x, top: y + bob, transform: `translateX(-50%) rotate(${Math.sin(i * 2.1) * 8}deg)`}} />;
+    });
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          backgroundImage: `radial-gradient(circle at center, ${dot} ${pitch * 0.07}px, transparent ${pitch * 0.075}px)`,
+          backgroundSize: `${pitch}px ${pitch}px`,
+        }}
+      />
+      {row(height * 0.015, 2, 4, 110 * u)}
+      {row(height - 190 * u, 0, 5, 130 * u)}
+    </AbsoluteFill>
+  );
+};
+
+/* ---- Brand 2026 -------------------------------------------------------------------------------- */
+
+const PAPER26 = '#F3F0E9'; // the logo poster's beige
+const DOT26 = '#BEBBB2'; // its dot grid
+
+/**
+ * The 2026 poster background, alive: the beige dot grid drifts, a second coarser grid slides the other way
+ * (parallax), and a faint band of brand-red dots sweeps across now and then. Light, calm, never a full-screen fill.
+ */
+const DotField: React.FC<BackdropColors> = () => {
+  const frame = useCurrentFrame();
+  const {width, height} = useVideoConfig();
+  const u = Math.min(width, height) / 1080;
+  const pitch = 54 * u;
+  const dots = (p: number, r: number, col: string, a: number) => `radial-gradient(circle at center, ${alpha(col, a)} ${p * r}px, transparent ${p * r + 1.2 * u}px)`;
+  const sweep = ((frame * 5) % 520) / 520; // 0 → 1 across ~17 s, then again
+  const bandPos = -40 + sweep * 220; // % along the diagonal
+  const band = `linear-gradient(115deg, transparent ${bandPos - 22}%, black ${bandPos}%, transparent ${bandPos + 22}%)`;
+  return (
+    <AbsoluteFill style={{background: PAPER26}}>
+      <AbsoluteFill style={{backgroundImage: dots(pitch, 0.1, DOT26, 1), backgroundSize: `${pitch}px ${pitch}px`, backgroundPosition: `${frame * 0.55 * u}px ${frame * 0.4 * u}px`}} />
+      <AbsoluteFill style={{backgroundImage: dots(pitch * 2.4, 0.075, '#A9A69C', 0.75), backgroundSize: `${pitch * 2.4}px ${pitch * 2.4}px`, backgroundPosition: `${-frame * 1.0 * u}px ${frame * 0.7 * u}px`}} />
+      <AbsoluteFill
+        style={{
+          backgroundImage: dots(pitch, 0.13, colors.primary, 0.4),
+          backgroundSize: `${pitch}px ${pitch}px`,
+          backgroundPosition: `${frame * 0.55 * u}px ${frame * 0.4 * u}px`,
+          WebkitMaskImage: band,
+          maskImage: band,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+/** Icons (src/components/Icon.tsx) floating over the dot field. */
+const ICON_SLOTS: {n: string; x: number; y: number; h: number; r: number; vx: number; vy: number}[] = [
+  // kept to the top band, the bottom band (under the captions) and the far edges, so scene text stays clear
+  {n: 'headphones', x: 0.14, y: 0.07, h: 150, r: -10, vx: 0.5, vy: 0.3},
+  {n: 'bulb', x: 0.46, y: 0.045, h: 105, r: 10, vx: -0.4, vy: 0.3},
+  {n: 'play', x: 0.79, y: 0.07, h: 125, r: 9, vx: -0.45, vy: 0.35},
+  {n: 'chip', x: 0.96, y: 0.2, h: 140, r: 8, vx: -0.25, vy: -0.4},
+  {n: 'globe', x: 0.03, y: 0.3, h: 135, r: -6, vx: 0.25, vy: -0.4},
+  {n: 'mic', x: 0.03, y: 0.52, h: 165, r: -7, vx: 0.2, vy: 0.4},
+  {n: 'server', x: 0.975, y: 0.47, h: 175, r: 7, vx: -0.2, vy: -0.35},
+  {n: 'laptop', x: 0.14, y: 0.87, h: 140, r: 6, vx: 0.45, vy: -0.35},
+  {n: 'chat-dots', x: 0.5, y: 0.94, h: 120, r: -4, vx: 0.5, vy: -0.15},
+  {n: 'cloud', x: 0.85, y: 0.86, h: 125, r: -8, vx: -0.4, vy: 0.35},
+];
+
+const IconField: React.FC<BackdropColors> = (props) => {
+  const frame = useCurrentFrame();
+  const {width, height, fps} = useVideoConfig();
+  const u = Math.min(width, height) / 1080;
+  const t = frame / fps;
+  return (
+    <AbsoluteFill>
+      <DotField {...props} />
+      {ICON_SLOTS.map((ic, i) => {
+        const ph = i * 1.9;
+        const enter = spring({frame: frame - 2 - i * 2, fps, config: {damping: 12, stiffness: 160, mass: 0.7}});
+        // slow drift along its own direction (centred on frame 45) plus a gentle wobble
+        const dx = (frame - 45) * ic.vx * 1.3 * u + Math.sin(t * 1.1 + ph) * 14 * u;
+        const dy = (frame - 45) * ic.vy * 1.3 * u + Math.cos(t * 0.9 + ph) * 18 * u;
+        const rot = ic.r + Math.sin(t * 0.8 + ph) * 9;
+        const sc = (0.55 + 0.45 * enter) * (1 + 0.05 * Math.sin(t * 1.3 + ph));
+        return (
+          <Icon
+            key={ic.n}
+            name={ic.n}
+            height={ic.h * u}
+            style={{position: 'absolute', left: ic.x * width, top: ic.y * height, transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${sc})`, opacity: Math.min(1, enter * 2)}}
+          />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
 export const BACKDROPS: Record<Exclude<Backdrop, 'classic' | 'circuit'>, React.FC<BackdropColors>> = {
+  icons: Icons,
   grid: Grid,
+  poster: Poster,
   dots: Dots,
   rays: Rays,
   rings: Rings,
@@ -234,7 +347,9 @@ export const BACKDROPS: Record<Exclude<Backdrop, 'classic' | 'circuit'>, React.F
   shapes: Shapes,
   split: Split,
   tape: Tape,
+  dotfield: DotField,
+  iconfield: IconField,
 };
 
 /** Rotation used by plan.sceneBg = "auto" (classic/circuit stay in the mix). */
-export const AUTO_BACKDROPS: Backdrop[] = ['classic', 'grid', 'rays', 'collage', 'rings', 'dots', 'split', 'shapes', 'tape'];
+export const AUTO_BACKDROPS: Backdrop[] = ['classic', 'icons', 'grid', 'rays', 'collage', 'rings', 'dots', 'split', 'shapes', 'tape'];

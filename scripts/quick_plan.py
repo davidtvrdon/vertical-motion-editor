@@ -17,13 +17,14 @@ Refuses to overwrite an existing plan.json unless --force.
 import argparse
 import sys
 
-from common import fmt_t, load_json, load_theme, project_dir, save_json
+from common import fmt_t, is_social, load_json, load_theme, project_dir, save_json
 
 DEFAULTS = {
     #          head  insert max   hook  end-hold
     "short": (3.0, 2.2, 5.0, 2.6, 2.0),
     "long": (18.0, 4.0, 6.0, 8.0, 5.0),
 }
+DEFAULTS["portrait"] = DEFAULTS["square"] = DEFAULTS["short"]  # feed clips pace like shorts
 
 
 def boundary_candidates(words):
@@ -61,7 +62,7 @@ def spoken(words, a, b):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
-    ap.add_argument("--format", choices=["short", "long"])
+    ap.add_argument("--format", choices=["short", "portrait", "square", "long"])
     ap.add_argument("--head", type=float, help="target talking-head stretch (s)")
     ap.add_argument("--insert", type=float, help="target cutaway length (s)")
     ap.add_argument("--max-insert", type=float, help="hard cap for a cutaway (s)")
@@ -99,7 +100,7 @@ def main() -> None:
     if not words:
         sys.exit("error: no words in range")
     duration = round(src_end - args.start, 2)
-    if fmt == "short" and duration > 62:
+    if is_social(fmt) and duration > 62:
         print(f"warning: {duration:.1f}s is long for a short (target 30–60 s). Use --start/--end to pick the best part.")
 
     # layout from scripts/detect_layout.py (output-timeline seconds)
@@ -117,7 +118,7 @@ def main() -> None:
     theme = load_theme()
     watermark = None
     logo = theme.get("logo")
-    if fmt == "short" and logo and logo.get("watermark"):
+    if is_social(fmt) and logo and logo.get("watermark"):
         wm = logo["watermark"] if isinstance(logo["watermark"], dict) else {}
         w = int(wm.get("size", 190))
         h = round(w * logo["h"] / logo["w"])
@@ -139,10 +140,10 @@ def main() -> None:
             break
         cuts.append({
             "start": a, "end": round(b, 2), "type": "TODO",
-            "transition": ["cut", "whip", "cut", "zoom"][k % 4] if fmt == "short" else "cut",
+            "transition": ["cut", "whip", "cut", "zoom"][k % 4] if is_social(fmt) else "cut",
             "spoken": spoken(words, a, b),
         })
-        if a - head_start >= (1.8 if fmt == "short" else 4):
+        if a - head_start >= (1.8 if is_social(fmt) else 4):
             slot = {
                 "start": round(head_start + 0.25, 2), "end": round(a - 0.1, 2), "component": "TODO",
                 "spoken": spoken(words, head_start, a),
@@ -154,7 +155,7 @@ def main() -> None:
         zooms.append({"start": round(b, 2), "end": 0, "scale": [1.12, 1.0, 1.18, 1.06][k % 4], "ease": "snap"})
         head_start = b
         # vary head stretches a little so the rhythm doesn't feel mechanical
-        jitter = [0.0, 0.4, -0.3, 0.2][k % 4] if fmt == "short" else [0, 4, -3, 2][k % 4]
+        jitter = [0.0, 0.4, -0.3, 0.2][k % 4] if is_social(fmt) else [0, 4, -3, 2][k % 4]
         t = snap(b + head + jitter, pts, window=0.8)
         k += 1
 
@@ -171,7 +172,7 @@ def main() -> None:
             "spoken": spoken(words, head_start, edit_end),
             "note": "last stretch: payoff" + (" (the outro card follows, no CTA needed)" if edit_end < duration else " or CTA"),
         })
-    if fmt == "short":
+    if is_social(fmt):
         overlays.insert(0, {
             "start": 0.1, "end": round(cuts[0]["start"] - 0.1, 2) if cuts else 2.5, "component": "HookTitle",
             "props": {"text": "TODO"}, "spoken": spoken(words, 0, cuts[0]["start"] if cuts else 3),
@@ -181,11 +182,11 @@ def main() -> None:
 
     plan = {
         "format": fmt,
-        "platform": args.platform if fmt == "short" else "youtube",
+        "platform": (args.platform if fmt == "short" else "all") if is_social(fmt) else "youtube",
         "fps": int(round(info["fps"])) if info.get("fps") and round(info["fps"]) in (24, 25, 30, 50, 60) else 30,
         "duration": duration,
         "source": {"src": "source.mp4", "start": args.start, "focusX": 0.5, "focusY": 0.4},
-        "captions": {"enabled": fmt == "short", "file": "transcript.json", "emphasis": []},
+        "captions": {"enabled": is_social(fmt), "file": "transcript.json", "emphasis": []},
         "zooms": zooms,
         "cuts": cuts,
         "overlays": overlays,
@@ -196,7 +197,7 @@ def main() -> None:
     }
     # Outro from the brand (brand/brand.json → outro: style, call to action, platforms, duration).
     # Shorts only, and not when the source already carries its own end card.
-    if fmt == "short" and not args.no_post_roll and not plan["layout"]["outro"] and theme.get("outro", {}).get("style", "none") != "none":
+    if is_social(fmt) and not args.no_post_roll and not plan["layout"]["outro"] and theme.get("outro", {}).get("style", "none") != "none":
         plan["postRoll"] = {"duration": theme["outro"]["duration"]}
     save_json(plan_path, plan)
 

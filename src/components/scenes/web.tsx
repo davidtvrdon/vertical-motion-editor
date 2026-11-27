@@ -63,7 +63,7 @@ const SiteMock: React.FC<{W: number; skin: Skin; build?: number; chrome?: boolea
           {bar(48, 15)}
         </div>
         <div style={{display: 'flex', justifyContent: 'center', opacity: btn, transform: `scale(${0.6 + 0.4 * btn})`}}>
-          <div style={{background: skin.accent, borderRadius: 999, padding: `${16 * u}px ${46 * u}px`, boxShadow: `0 ${10 * u}px ${24 * u}px ${skin.accent}77`, color: '#fff', fontWeight: 900, fontSize: 26 * u}}>Začať zadarmo</div>
+          <div style={{background: skin.accent, borderRadius: 999, padding: `${16 * u}px ${46 * u}px`, boxShadow: `0 ${10 * u}px ${24 * u}px ${skin.accent}77`, color: '#fff', fontWeight: 900, fontSize: 26 * u}}>Start for free</div>
         </div>
         <div style={{display: 'flex', gap: 22 * u, marginTop: 8 * u}}>
           {[0, 1, 2].map((i) => (
@@ -84,7 +84,7 @@ export const LookAlike: React.FC<Base & {skins?: Skin[]; tags?: string[]; stamp?
   skins = SKINS.slice(0, 3),
   tags = ['3 columns', 'round corners', 'soft shadows'],
   stamp = 'same site',
-  tone = 'secondary',
+  tone = 'paper',
   durationInFrames,
 }) => {
   const safe = useSafe();
@@ -130,12 +130,13 @@ export const LookAlike: React.FC<Base & {skins?: Skin[]; tags?: string[]; stamp?
 };
 
 /** A wall of sites that appear faster and faster: everyone can make one now. All the same layout, different brand. */
-export const SiteWall: React.FC<Base & {cols?: number; rows?: number; tone?: Tone}> = ({cols = 3, rows = 4, tone = 'secondary', durationInFrames}) => {
+export const SiteWall: React.FC<Base & {cols?: number; rows?: number; tone?: Tone}> = ({cols = 3, rows = 4, tone = 'paper', durationInFrames}) => {
   const safe = useSafe();
   const frame = useCurrentFrame();
   const n = cols * rows;
   const gap = 16 * safe.u;
-  const cw = (safe.w - gap * (cols - 1)) / cols;
+  // fit both ways: wide frames (1:1, 16:9) run out of height before width
+  const cw = Math.min((safe.w - gap * (cols - 1)) / cols, (safe.h - gap * (rows - 1)) / rows / 0.92);
   const order = Array.from({length: n}, (_, i) => i).sort((a, b) => random(`o${a}`) - random(`o${b}`));
   // accelerating cadence: appearance time of the k-th site grows like k^2
   const total = durationInFrames * 0.8;
@@ -160,7 +161,7 @@ export const SiteWall: React.FC<Base & {cols?: number; rows?: number; tone?: Ton
 };
 
 /** "Vibe coding": a prompt types out in a bar, then the site assembles itself below it. */
-export const SiteBuild: React.FC<Base & {prompt?: string; skin?: Skin; tone?: Tone}> = ({prompt = 'Build me a website for a coffee shop', skin = SKINS[1], tone = 'secondary', durationInFrames}) => {
+export const SiteBuild: React.FC<Base & {prompt?: string; skin?: Skin; tone?: Tone}> = ({prompt = 'Build me a website for a coffee shop', skin = SKINS[1], tone = 'paper', durationInFrames}) => {
   const safe = useSafe();
   const frame = useCurrentFrame();
   const enter = useSpringIn(0, {damping: 14});

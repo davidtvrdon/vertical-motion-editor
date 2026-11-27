@@ -1,5 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {edge, hardShadow} from '../brand';
+import {faceCardRect} from '../lib/faceCard';
 import type {EditPlan, Zoom} from '../types';
 
 export const zoomAt = (t: number, zooms: Zoom[] = []) => {
@@ -63,6 +65,49 @@ export const TalkingHead: React.FC<{plan: EditPlan; rooms?: RoomWindow[]; backdr
         boxShadow: `${(18 * u) / cs}px ${(18 * u) / cs}px 0 rgba(0,0,0,${0.9 * p})`,
       }
     : {};
+  // faceCard: the talking head lives in a smaller framed window on the poster backdrop, all the time
+  const fcard = faceCardRect(plan, width, height);
+  if (fcard) {
+    const visC = fcard.w / fcard.h / (16 / 9); // visible share of the source width
+    const fx = track ? track.x : focusX; // face centre (0-1 of the source width)
+    const cropC = Math.min(1, Math.max(0, (fx - visC / 2) / (1 - visC)));
+    const reg = track?.region;
+    // region: keep only one person's half of a side-by-side two-shot (scaled to the window width)
+    const vw = reg ? fcard.w / (reg.x1 - reg.x0) : 0;
+    const vh = (vw * 9) / 16;
+    const vtop = reg ? Math.min(0, Math.max(fcard.h - vh, fcard.h / 2 - (reg.y ?? 0.5) * vh)) : 0;
+    return (
+      <AbsoluteFill style={{backgroundColor: 'black', overflow: 'hidden'}}>
+        {backdrop}
+        <div
+          style={{
+            position: 'absolute',
+            left: fcard.x,
+            top: fcard.y,
+            width: fcard.w,
+            height: fcard.h,
+            overflow: 'hidden',
+            outline: edge(8 * u),
+            boxShadow: hardShadow(18 * u),
+            background: 'black',
+          }}
+        >
+          <AbsoluteFill style={{transform: `scale(${z.scale})`, transformOrigin: `${(z.x ?? 0.5) * 100}% ${(z.y ?? 0.45) * 100}%`}}>
+            <OffthreadVideo
+              src={staticFile(src)}
+              trimBefore={Math.round(start * fps)}
+              volume={volume}
+              style={
+                reg
+                  ? {position: 'absolute', left: -reg.x0 * vw, top: vtop, width: vw, height: vh}
+                  : {width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${cropC * 100}% ${focusY * 100}%`}
+              }
+            />
+          </AbsoluteFill>
+        </div>
+      </AbsoluteFill>
+    );
+  }
   // host A is always in the upper half: where the source has the halves the other way round, swap them
   const swap = plan.layout?.hostSwap?.find((w) => t >= w.start && t < w.end);
   if (swap) {

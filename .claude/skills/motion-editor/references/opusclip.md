@@ -1,6 +1,6 @@
 # OpusClip (and similar clip makers)
 
-Optional. Everything else in the skill works on any vertical MP4. If the user's clips come from OpusClip (connector tools `mcp__OpusClip__*`),
+Optional. Everything else in the skill works on any MP4. If the user's clips come from OpusClip (connector tools `mcp__OpusClip__*`),
 note that OpusClip bakes its own captions, emoji, keyword highlight and a hook text box into its renders, and those would clash with ours.
 So never edit the original:
 

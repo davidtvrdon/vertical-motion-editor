@@ -30,7 +30,7 @@ const Person: React.FC<{size: number; fill?: string; stroke?: number}> = ({size,
  * Crowd: a few highlighted people ("the chosen few") → the grid fills up with everyone ("everyone").
  * `fromLabel` shows while it's few, `toLabel` lands when the grid is full.
  */
-export const Crowd: React.FC<Base & {fromLabel?: string; toLabel: string; few?: number; tone?: Tone}> = ({fromLabel, toLabel, few = 3, tone = 'secondary', durationInFrames}) => {
+export const Crowd: React.FC<Base & {fromLabel?: string; toLabel: string; few?: number; tone?: Tone}> = ({fromLabel, toLabel, few = 3, tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width} = useVideoConfig();
   const safe = useSafe();
@@ -147,7 +147,7 @@ export const Verdict: React.FC<Base & {kind?: 'winner' | 'loser'; title?: string
  * RankSwap: a chart ("App Store downloads") where the challenger climbs past the leader.
  * items[0] starts on top; `challenger` (index) overtakes it at ~55 % and gets the crown.
  */
-export const RankSwap: React.FC<Base & {title: string; items: string[]; challenger?: number; tone?: Tone}> = ({title, items, challenger = 1, tone = 'secondary', durationInFrames}) => {
+export const RankSwap: React.FC<Base & {title: string; items: string[]; challenger?: number; note?: string; tone?: Tone}> = ({title, items, challenger = 1, note, tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width} = useVideoConfig();
   const safe = useSafe();
@@ -186,9 +186,12 @@ export const RankSwap: React.FC<Base & {title: string; items: string[]; challeng
           </div>
         );
       })}
-      <div style={{position: 'absolute', left: 0, right: 0, top: top + items.length * rowH + 30 * safe.u, textAlign: 'center', color: t.fg, opacity: crown}}>
-        <T size={s * 0.6} weight={800} color={t.fg}>{glue(`${items[challenger]} predbehla ${items[0]}`)}</T>
-      </div>
+      {note === '' ? null : (
+        <div style={{position: 'absolute', left: 0, right: 0, top: top + items.length * rowH + 30 * safe.u, textAlign: 'center', color: t.fg, opacity: crown}}>
+          {/* Slovak verbs agree in gender, so plans should pass `note` ("AI agents overtook search") */}
+          <T size={s * 0.6} weight={800} color={t.fg}>{glue(note ?? `${items[challenger]} predbehla ${items[0]}`)}</T>
+        </div>
+      )}
     </SceneBg>
   );
 };
@@ -205,13 +208,14 @@ export const Hub: React.FC<Base & {center: string; satellites: string[]; caption
   const t = TONE[tone];
   const s = (safe.isShort ? 110 : 64) * safe.u;
   const cx = width / 2;
-  const cy = safe.y + safe.h * 0.47;
-  const R = Math.min(safe.w * 0.34, 360 * safe.u);
+  const wide = safe.w > safe.h;
+  const cy = safe.y + safe.h * (wide ? 0.5 : 0.47);
+  const R = wide ? safe.w * 0.3 : Math.min(safe.w * 0.34, 360 * safe.u);
   const open = interpolate(frame, [durationInFrames * 0.12, durationInFrames * 0.22], [0, 1], {...clamp, easing: EXTREME});
   const at = (i: number) => durationInFrames * (0.25 + (0.45 * i) / Math.max(1, satellites.length));
   // even counts sit on the diagonals so no satellite lands level with (and behind) the wide centre box
   const ang = (i: number) => -Math.PI / 2 + (satellites.length % 2 === 0 ? Math.PI / satellites.length : 0) + (i / satellites.length) * Math.PI * 2;
-  const RY = R * 1.35;
+  const RY = wide ? safe.h * 0.3 : R * 1.35;
   return (
     <SceneBg tone={tone}>
       <svg width={width} height={height} style={{position: 'absolute', inset: 0}}>
@@ -228,9 +232,9 @@ export const Hub: React.FC<Base & {center: string; satellites: string[]; caption
         const p = interpolate(frame, [at(i), at(i) + 6], [0, 1], {...clamp, easing: EXTREME});
         const d = R * (1 + 1.2 * (1 - p));
         return (
-          <div key={sat} style={{position: 'absolute', left: cx + Math.cos(a) * d, top: cy + Math.sin(a) * d * 1.35, transform: 'translate(-50%,-50%)', opacity: p}}>
+          <div key={sat} style={{position: 'absolute', left: cx + Math.cos(a) * d, top: cy + Math.sin(a) * d * (RY / R), transform: 'translate(-50%,-50%)', opacity: p}}>
             <BrandBox color="white" depth={10 * safe.u} stroke={5 * safe.u} padding="0.12em 0.35em">
-              <T size={s * 0.6} weight={900}>{glue(sat)}</T>
+              <T size={s * (wide ? 0.85 : 0.6)} weight={900}>{glue(sat)}</T>
             </BrandBox>
           </div>
         );
@@ -242,9 +246,9 @@ export const Hub: React.FC<Base & {center: string; satellites: string[]; caption
         <div style={{position: 'absolute', left: '50%', top: -90 * safe.u, transform: `translateX(-50%) rotate(${open * -25}deg)`, transformOrigin: '70% 100%', fontSize: s * 0.9}}>{open < 0.5 ? '🔒' : '🔓'}</div>
       </div>
       {caption ? (
-        <div style={{position: 'absolute', left: 0, right: 0, top: cy + RY + 90 * safe.u, display: 'flex', justifyContent: 'center', opacity: interpolate(frame, [durationInFrames * 0.7, durationInFrames * 0.75], [0, 1], clamp)}}>
+        <div style={{position: 'absolute', left: 0, right: 0, top: wide ? cy + RY * 0.95 + s * 0.3 : cy + RY + 90 * safe.u, display: 'flex', justifyContent: 'center', opacity: interpolate(frame, [durationInFrames * 0.7, durationInFrames * 0.75], [0, 1], clamp)}}>
           <Marker delay={Math.round(durationInFrames * 0.72)} frames={8}>
-            <T size={s * 0.58} weight={900} color={colors.line}>{glue(caption)}</T>
+            <T size={s * (wide ? 0.85 : 0.58)} weight={900} color={colors.line}>{glue(caption)}</T>
           </Marker>
         </div>
       ) : null}
@@ -296,6 +300,112 @@ export const LaggardRace: React.FC<Base & {leaders: string[]; laggard: string; l
         <div style={{position: 'absolute', left: 0, right: 0, top: top + lanes.length * laneH + 50 * safe.u, display: 'flex', justifyContent: 'center', opacity: stamp, transform: `scale(${1.6 - 0.6 * stamp}) rotate(-4deg)`}}>
           <BrandBox color="white" depth={16 * safe.u}>
             <T size={s * 1.05} weight={900}>{glue(label)}</T>
+          </BrandBox>
+        </div>
+      ) : null}
+    </SceneBg>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * OrgChart: span of control, compared. The top boss (`top.name`) draws a short tree with a
+ * handful of named reports; then the second boss (`bottom.name`) lands and `bottom.count`
+ * people pop in under them, all wired straight to the box, while a counter runs up.
+ * The top tree dims when the bottom one starts (one focal point at a time); `label` stamps last.
+ */
+export const OrgChart: React.FC<
+  Base & {top: {name: string; reports: string[]}; bottom: {name: string; count: number}; label?: string; tone?: Tone}
+> = ({top, bottom, label, tone = 'paper', durationInFrames}) => {
+  const frame = useCurrentFrame();
+  const {width, height} = useVideoConfig();
+  const safe = useSafe();
+  const t = TONE[tone];
+  const s = (safe.isShort ? 110 : 64) * safe.u;
+  const cx = width / 2;
+  const d = durationInFrames;
+  // vertical bands
+  const topY = safe.y + safe.h * (safe.isShort ? 0.05 : 0.06);
+  const topKidsY = topY + (safe.isShort ? 190 : 130) * safe.u;
+  const botY = Math.max(safe.y + safe.h * (safe.isShort ? 0.3 : 0.4), topKidsY + (safe.isShort ? 150 : 110) * safe.u);
+  const gridTop = botY + (safe.isShort ? 200 : 130) * safe.u;
+  // timings
+  const topIn = useSpringIn(2);
+  const kidAt = (i: number) => d * 0.08 + i * Math.max(2, (d * 0.18) / Math.max(1, top.reports.length));
+  const botAt = d * 0.34;
+  const peopleA = d * 0.4;
+  const peopleB = d * 0.74;
+  const labelAt = d * 0.78;
+  const dim = interpolate(frame, [botAt - 3, botAt + 3], [1, 0.32], clamp);
+  const botIn = interpolate(frame, [botAt, botAt + 7], [0, 1], {...clamp, easing: EXTREME});
+  // top tree geometry
+  const nK = top.reports.length;
+  const kidW = Math.min(safe.w / nK - 14 * safe.u, 230 * safe.u);
+  const kidX = (i: number) => cx + (i - (nK - 1) / 2) * (safe.w / nK);
+  // bottom grid geometry
+  const n = bottom.count;
+  const cols = Math.min(15, Math.ceil(bottom.count / 4));
+  const rows = Math.ceil(n / cols);
+  const cell = Math.min(safe.w / cols, (safe.y + safe.h - gridTop - (label ? 120 : 20) * safe.u) / rows / 1.25);
+  const gx0 = cx - (cols * cell) / 2;
+  const at = (i: number) => peopleA + (random(`org${i}`) * 0.6 + (i / n) * 0.4) * (peopleB - peopleA);
+  const shown = Array.from({length: n}, (_, i) => (frame >= at(i) ? 1 : 0)).reduce<number>((a, b) => a + b, 0);
+  const lineFrom = {x: cx, y: botY + 60 * safe.u};
+  const stamp = interpolate(frame, [labelAt, labelAt + 6], [0, 1], {...clamp, easing: EXTREME});
+  return (
+    <SceneBg tone={tone}>
+      <svg width={width} height={height} style={{position: 'absolute', inset: 0}}>
+        {top.reports.map((_, i) => {
+          const p = interpolate(frame, [kidAt(i), kidAt(i) + 5], [0, 1], clamp);
+          const y0 = topY + 70 * safe.u;
+          return <line key={`k${i}`} x1={cx} y1={y0} x2={cx + (kidX(i) - cx) * p} y2={y0 + (topKidsY - y0) * p} stroke={t.fg} strokeWidth={6 * safe.u} opacity={dim} />;
+        })}
+        {Array.from({length: n}, (_, i) => {
+          const p = interpolate(frame, [at(i), at(i) + 4], [0, 1], clamp);
+          const x = gx0 + (i % cols) * cell + cell / 2;
+          const y = gridTop + Math.floor(i / cols) * cell * 1.25;
+          return p > 0 ? <line key={`p${i}`} x1={lineFrom.x} y1={lineFrom.y} x2={lineFrom.x + (x - lineFrom.x) * p} y2={lineFrom.y + (y - lineFrom.y) * p} stroke={t.fg} strokeWidth={2.2 * safe.u} opacity={0.45} /> : null;
+        })}
+      </svg>
+      {/* top boss + named reports */}
+      <div style={{position: 'absolute', left: cx, top: topY, transform: `translateX(-50%) scale(${topIn})`, opacity: dim}}>
+        <BrandBox color="white" depth={12 * safe.u} padding="0.12em 0.4em">
+          <T size={s * 0.8} weight={900} style={{whiteSpace: 'nowrap'}}>{glue(top.name)}</T>
+        </BrandBox>
+      </div>
+      {top.reports.map((r, i) => {
+        const p = interpolate(frame, [kidAt(i) + 3, kidAt(i) + 8], [0, 1], {...clamp, easing: EXTREME});
+        return (
+          <div key={r} style={{position: 'absolute', left: kidX(i), top: topKidsY, width: kidW, transform: `translateX(-50%) scale(${p})`, opacity: p * dim, display: 'flex', justifyContent: 'center'}}>
+            <BrandBox color="white" depth={6 * safe.u} stroke={4 * safe.u} padding="0.1em 0.2em">
+              <T size={s * 0.42} weight={800} style={{whiteSpace: 'nowrap'}}>{glue(r)}</T>
+            </BrandBox>
+          </div>
+        );
+      })}
+      {/* bottom boss with a live counter */}
+      <div style={{position: 'absolute', left: cx, top: botY, transform: `translateX(-50%) scale(${botIn})`, opacity: botIn, display: 'flex', alignItems: 'center', gap: 18 * safe.u, zIndex: 3}}>
+        <BrandBox color="primary" depth={16 * safe.u} padding="0.12em 0.4em">
+          <T size={s * 0.72} weight={900} style={{whiteSpace: 'nowrap'}}>{glue(bottom.name)}</T>
+        </BrandBox>
+        <BrandBox color="dark" depth={10 * safe.u} padding="0.1em 0.3em">
+          <T size={s * 0.72} weight={900} color={colors.white} style={{fontVariantNumeric: 'tabular-nums'}}>{shown}</T>
+        </BrandBox>
+      </div>
+      {Array.from({length: n}, (_, i) => {
+        const p = interpolate(frame, [at(i), at(i) + 5], [0, 1], {...clamp, easing: EXTREME});
+        const x = gx0 + (i % cols) * cell + cell * 0.12;
+        const y = gridTop + Math.floor(i / cols) * cell * 1.25 - cell * 0.4;
+        return (
+          <div key={`g${i}`} style={{position: 'absolute', left: x, top: y, transform: `scale(${p})`, transformOrigin: '50% 100%', opacity: p, zIndex: 2}}>
+            <Person size={cell * 0.76} fill={colors.white} stroke={3.5} />
+          </div>
+        );
+      })}
+      {label ? (
+        <div style={{position: 'absolute', left: 0, right: 0, top: gridTop + rows * cell * 1.25 - 10 * safe.u, display: 'flex', justifyContent: 'center', opacity: stamp, transform: `scale(${1.5 - 0.5 * stamp}) rotate(-3deg)`, zIndex: 4}}>
+          <BrandBox color="dark" depth={14 * safe.u}>
+            <T size={s * 0.7} weight={900} color={colors.white}>{glue(label)}</T>
           </BrandBox>
         </div>
       ) : null}

@@ -2,7 +2,7 @@
  * Scenes are FULL-FRAME animated cutaways (the "animation" alternative to b-roll).
  * Used from plan.cuts[] with {type: "scene", scene: "<Name>", props: {...}}.
  * Each receives its props plus `durationInFrames`. Keep text inside the safe area.
- * Document new scenes in .claude/skills/vertical-motion-editor/references/components.md
+ * Document new scenes in .claude/skills/motion-editor/references/components.md
  */
 import React from 'react';
 import {AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
@@ -13,19 +13,39 @@ import {BoxColor, BrandBox} from '../BrandBox';
 
 import {Base, Center, Drop, fmt, SceneBg, Tone, TONE} from './common';
 import {BigQuestion, ChatMock, FlowDiagram} from './explainers';
-import {Crowd, Hub, LaggardRace, RankSwap, Verdict} from './stories';
-import {Acquisition, Balance, Battery, BeforeAfter, CalendarDate, EventTimeline, LayerStack, MoneyFlow, Newspaper, PhoneNotification, PriceTag, SearchBar, SocialPost, Terminal, WorldMap} from './worlds';
+import {IconFlow, IconStat} from './icons';
+import {AdStrike, IconGrid, Meltdown} from './originals';
+import {Crowd, Hub, LaggardRace, OrgChart, RankSwap, Verdict} from './stories';
+import {Acquisition, Balance, Battery, BeforeAfter, CalendarDate, EventTimeline, LayerStack, MoneyFlow, Newspaper, PhoneNotification, PriceTag, SearchBar, SocialPost, Spreadsheet, Terminal, WorldMap} from './worlds';
 import {Blockers, DecisionCard, Gauge, GrowthCurve, IntervalTimeline, Outgrow, PredictionCard, ReleaseRace, SortingPipeline, Trajectory} from './schematics';
 import {LockedGrid, PortPlug, SignalBars, Thermometer} from './devices';
+import {VoyagerFlight} from './space';
+import {MOON_SCENES} from './moonScenes';
+import {ROCKET_SCENES} from './rocketScenes';
+import {VOYAGER_SCENES} from './voyagerScenes';
+import {ORBIT_SCENES} from './orbitScenes';
+import {FILM_SCENES} from './filmScenes';
+import {SWARM_SCENES} from './swarmScenes';
+import {LAUNCH_SCENES} from './launchScenes';
 import {ImageWipe, LookAlike, SiteBuild, SiteWall} from './web';
-import {Callouts, Hero, Lineup, PhotoStack, ScreenClip, ZoomLens} from './media';
+import {Callouts, DocumentHighlight, Hero, Lineup, PhotoStack, ScreenClip, ZoomLens} from './media';
+import {FRESH_SCENES} from './fresh';
+import {AutoBadges, ReelDuo, ThreadZoom, WindowStack} from './run2026';
 import {Marker} from '../Marker';
+import {CountryMap} from './maps';
+import {CloudCrash, Cluster, DataCenters, Deal, Dodge, Interview, RecordingGlasses, Rename} from './topical';
+import {GROWN_SCENES} from '../grown';
 
 export {SceneBg};
 
 
-/** One huge number counting up + label. "400× cheaper", "$699". */
-export const BigNumber: React.FC<Base & {value: number; from?: number; prefix?: string; suffix?: string; label?: string; decimals?: number; locale?: string; tone?: Tone}> = ({
+/**
+ * One huge number counting up + label. "400× cheaper", "$699".
+ * `count: false` slams the exact value in without counting: use it for real measured figures (prices, quarterly
+ * results, benchmark scores), where a count-up would flash values that never existed. Counting is fine for
+ * round, rhetorical numbers ("400×", "50 years").
+ */
+export const BigNumber: React.FC<Base & {value: number; from?: number; prefix?: string; suffix?: string; label?: string; decimals?: number; locale?: string; tone?: Tone; count?: boolean}> = ({
   value,
   from = 0,
   prefix = '',
@@ -34,10 +54,12 @@ export const BigNumber: React.FC<Base & {value: number; from?: number; prefix?: 
   decimals = 0,
   locale = LOCALE,
   tone = 'paper',
+  count = true,
   durationInFrames,
 }) => {
   const safe = useSafe();
-  const p = useProgress(3, Math.max(8, Math.min(30, durationInFrames * 0.35)));
+  const counted = useProgress(3, Math.max(8, Math.min(30, durationInFrames * 0.35)));
+  const p = count ? counted : 1;
   const t = TONE[tone];
   // shrink long values ("50 rokov", "1 199 €") so they stay on one line
   const chars = `${prefix}${fmt(value, decimals, locale)}${suffix}`.length;
@@ -225,8 +247,9 @@ export const BarChart: React.FC<Base & {title?: string; bars: {label: string; va
             const isHl = highlight === i;
             return (
               <div key={i} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 * safe.u, width: barW}}>
-                <span style={{fontFamily: fonts.display, fontWeight: 900, fontSize: 56 * safe.u, color: t.fg, opacity: p > 0.2 ? 1 : 0}}>
-                  {fmt(b.value * eased, 0, locale)}
+                {/* the real value only: a counting label would show numbers that are not in the data */}
+                <span style={{fontFamily: fonts.display, fontWeight: 900, fontSize: 56 * safe.u, color: t.fg, opacity: interpolate(p, [0.15, 0.4], [0, 1], clamp), fontVariantNumeric: 'tabular-nums'}}>
+                  {fmt(b.value, 0, locale)}
                   {unit}
                 </span>
                 <div
@@ -423,9 +446,31 @@ export const LogoSting: React.FC<Base & {text?: string; tagline?: string; tone?:
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const SCENES: Record<string, React.FC<any>> = {
+  VoyagerFlight,
+  ...MOON_SCENES,
+  ...ROCKET_SCENES,
+  ...VOYAGER_SCENES,
+  CountryMap,
+  CloudCrash,
+  DataCenters,
+  RecordingGlasses,
+  Rename,
+  Interview,
+  Dodge,
+  Cluster,
+  Deal,
+  ...ORBIT_SCENES,
+  ...FILM_SCENES,
+  ...SWARM_SCENES,
+  ...LAUNCH_SCENES,
   BigNumber,
   ChatMock,
   FlowDiagram,
+  IconFlow,
+  IconStat,
+  Meltdown,
+  AdStrike,
+  IconGrid,
   BigQuestion,
   DecisionCard,
   SortingPipeline,
@@ -441,6 +486,7 @@ export const SCENES: Record<string, React.FC<any>> = {
   Verdict,
   RankSwap,
   Hub,
+  OrgChart,
   LaggardRace,
   PhoneNotification,
   EventTimeline,
@@ -457,6 +503,7 @@ export const SCENES: Record<string, React.FC<any>> = {
   Terminal,
   Acquisition,
   SocialPost,
+  Spreadsheet,
   KineticTitle,
   Versus,
   BarChart,
@@ -469,6 +516,7 @@ export const SCENES: Record<string, React.FC<any>> = {
   PhotoStack,
   Callouts,
   ZoomLens,
+  DocumentHighlight,
   ScreenClip,
   Lineup,
   LockedGrid,
@@ -479,4 +527,11 @@ export const SCENES: Record<string, React.FC<any>> = {
   SiteWall,
   SiteBuild,
   ImageWipe,
+  ...FRESH_SCENES,
+  ...GROWN_SCENES,
+  // 2026 look
+  ThreadZoom,
+  ReelDuo,
+  WindowStack,
+  AutoBadges,
 };

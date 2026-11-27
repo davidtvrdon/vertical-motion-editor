@@ -144,7 +144,7 @@ type Port = {label: string; ok: boolean};
  * A device with a row of ports, and a cable that tries to plug into one: it clicks in where the port
  * exists and bounces off a dashed "missing" socket where it doesn't.
  */
-export const PortPlug: React.FC<Base & {device: string; ports: Port[]; plug: string; note?: string; tone?: Tone; durationInFrames: number}> = ({device, ports, plug, note, tone = 'secondary', durationInFrames}) => {
+export const PortPlug: React.FC<Base & {device: string; ports: Port[]; plug: string; note?: string; tone?: Tone; durationInFrames: number}> = ({device, ports, plug, note, tone = 'paper', durationInFrames}) => {
   const safe = useSafe();
   const frame = useCurrentFrame();
   const enter = useSpringIn(0, {damping: 14});

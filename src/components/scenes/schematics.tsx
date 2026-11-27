@@ -94,12 +94,13 @@ export const DecisionCard: React.FC<
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** SortingPipeline: items stream into a processing box and get routed into labelled bins. */
-export const SortingPipeline: React.FC<Base & {box: string; bins: string[]; items?: number; itemLabel?: string; tone?: Tone}> = ({
+export const SortingPipeline: React.FC<Base & {box: string; bins: string[]; items?: number; itemLabel?: string; target?: number; tone?: Tone}> = ({
   box,
   bins,
   items = 9,
   itemLabel = '✉',
-  tone = 'secondary',
+  target,
+  tone = 'paper',
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
@@ -121,7 +122,7 @@ export const SortingPipeline: React.FC<Base & {box: string; bins: string[]; item
   for (let k = 0; k < items; k++) {
     const t0 = 6 + k * gap;
     const p = (frame - t0) / travel;
-    const bin = Math.floor(random(`bin${k}`) * bins.length);
+    const bin = target ?? Math.floor(random(`bin${k}`) * bins.length);
     if (p >= 1) {
       counts[bin]++;
       continue;
@@ -217,7 +218,7 @@ export const Blockers: React.FC<Base & {title?: string; blockers: string[]; resu
  * GrowthCurve: an exponential curve draws itself; release dots bunch closer together as it
  * steepens (intervals shrinking). Optional end label (e.g. "every 7–9 days").
  */
-export const GrowthCurve: React.FC<Base & {title?: string; label?: string; dots?: number; tone?: Tone}> = ({title, label, dots = 9, tone = 'secondary', durationInFrames}) => {
+export const GrowthCurve: React.FC<Base & {title?: string; label?: string; dots?: number; tone?: Tone}> = ({title, label, dots = 9, tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width, height} = useVideoConfig();
   const safe = useSafe();
@@ -319,7 +320,7 @@ export const ReleaseRace: React.FC<Base & {models?: string[]; interval: string; 
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** Outgrow: a person and a column side by side; the column (AI) grows past the head and off-frame. */
-export const Outgrow: React.FC<Base & {label?: string; human?: string; tone?: Tone}> = ({label = 'AI', human = 'my', tone = 'secondary', durationInFrames}) => {
+export const Outgrow: React.FC<Base & {label?: string; human?: string; tone?: Tone}> = ({label = 'AI', human = 'my', tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {height} = useVideoConfig();
   const safe = useSafe();
@@ -408,7 +409,7 @@ export const PredictionCard: React.FC<Base & {title: string; items: {text: strin
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** Trajectory: from "today" a path heads toward a target; the solid part is where we are, dashed is where it leads. */
-export const Trajectory: React.FC<Base & {from?: string; to: string; tone?: Tone}> = ({from = 'Dnes', to, tone = 'dark', durationInFrames}) => {
+export const Trajectory: React.FC<Base & {from?: string; to: string; icon?: string; tone?: Tone}> = ({from = 'Today', to, icon = '⚠', tone = 'dark', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width, height} = useVideoConfig();
   const safe = useSafe();
@@ -437,7 +438,7 @@ export const Trajectory: React.FC<Base & {from?: string; to: string; tone?: Tone
       </div>
       <div style={{position: 'absolute', left: B[0], top: B[1], transform: `translate(-50%, -50%) scale(${tIn * warn})`}}>
         <BrandBox color="primary" depth={20 * safe.u}>
-          <T size={s} weight={900}>⚠ {glue(to)}</T>
+          <T size={s} weight={900}>{icon ? `${icon} ` : ''}{glue(to)}</T>
         </BrandBox>
       </div>
     </SceneBg>

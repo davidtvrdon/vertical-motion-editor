@@ -16,7 +16,7 @@ import {BrandBox} from '../BrandBox';
 import {Base, SceneBg, Tone} from './common';
 
 /** Scenes that must not get the documentary look (grain, texture, aberration). */
-export const RAW_SCENES = new Set(['Hero', 'PhotoStack', 'Callouts', 'ZoomLens', 'ScreenClip', 'Lineup']);
+export const RAW_SCENES = new Set(['Hero', 'PhotoStack', 'Callouts', 'ZoomLens', 'ScreenClip', 'Lineup', 'DocumentHighlight', 'ThreadZoom', 'ReelDuo']);
 
 const Area: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => {
   const safe = useSafe();
@@ -190,7 +190,7 @@ export const PhotoStack: React.FC<Base & {photos: Photo[]; title?: string; aspec
 type Callout = {x: number; y: number; label: string; dx?: number; dy?: number};
 
 /** One photo, labelled parts: a pulsing ring on the spot, a leader line and a label that lands one after another. */
-export const Callouts: React.FC<Base & {src: string; aspect?: number; callouts: Callout[]; title?: string; tone?: Tone}> = ({src, aspect = 4 / 3, callouts, title, tone = 'secondary'}) => {
+export const Callouts: React.FC<Base & {src: string; aspect?: number; callouts: Callout[]; title?: string; tone?: Tone}> = ({src, aspect = 4 / 3, callouts, title, tone = 'paper'}) => {
   const safe = useSafe();
   const frame = useCurrentFrame();
   const enter = useSpringIn(0, {damping: 15});
@@ -232,6 +232,86 @@ export const Callouts: React.FC<Base & {src: string; aspect?: number; callouts: 
             })}
           </PhotoCard>
         </div>
+      </Area>
+    </SceneBg>
+  );
+};
+
+/* ------------------------------------------------------------------------------------------------ */
+
+type Mark = {x: number; y: number; w: number; h: number};
+
+/**
+ * "The document says so": a page (article, press release, report, filing; a screenshot or a PDF page rendered to
+ * PNG) lies slightly tilted on a dark desk and pushes in slowly toward the first marked line. Highlighter strokes
+ * sweep left → right over the lines that carry the claim, one after another, and the key words or number are then
+ * set again in big type under the page: the page is the proof, the reset type is what the viewer reads.
+ * `marks` are boxes in 0–1 of the page (x, y = top left). Keep `pull` short (≤ ~24 characters).
+ */
+export const DocumentHighlight: React.FC<Base & {src: string; aspect?: number; marks?: Mark[]; pull?: string; pullSub?: string; tilt?: number; tone?: Tone}> = ({
+  src,
+  aspect = 3 / 4,
+  marks = [],
+  pull,
+  pullSub,
+  tilt = -1.5,
+  tone = 'dark',
+  durationInFrames,
+}) => {
+  const safe = useSafe();
+  const frame = useCurrentFrame();
+  const enter = useSpringIn(0, {damping: 16});
+  const room = pull ? (safe.isShort ? 300 : 170) * safe.u : 40 * safe.u;
+  const cw = Math.min(safe.w * (safe.isShort ? 0.9 : 0.62), (safe.h - room) * aspect * 0.94);
+  const ch = cw / aspect;
+  const top = (safe.h - room - ch) / 2;
+  const left = (safe.w - cw) / 2;
+  const first = marks[0];
+  const origin = first ? `${(first.x + first.w / 2) * 100}% ${(first.y + first.h / 2) * 100}%` : '50% 40%';
+  const push = 1 + 0.06 * interpolate(frame, [0, durationInFrames], [0, 1], clamp);
+  const t0 = 10;
+  const step = Math.max(8, Math.min(14, Math.floor((durationInFrames * 0.45) / Math.max(1, marks.length))));
+  const pullAt = t0 + marks.length * step + 4;
+  return (
+    <SceneBg tone={tone}>
+      <Area>
+        <div
+          style={{
+            position: 'absolute',
+            left,
+            top,
+            transformOrigin: origin,
+            transform: `rotate(${tilt * enter}deg) scale(${(0.92 + 0.08 * enter) * push})`,
+            opacity: Math.min(1, enter * 2),
+          }}
+        >
+          <PhotoCard src={src} width={cw} aspect={aspect} fit="cover" radius={4}>
+            {marks.map((m, i) => {
+              const p = interpolate(frame, [t0 + i * step, t0 + i * step + Math.round(step * 0.75)], [0, 1], {...clamp, easing: Easing.out(Easing.quad)});
+              return (
+                <div
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    left: m.x * cw,
+                    top: m.y * ch,
+                    width: m.w * cw * p,
+                    height: m.h * ch,
+                    background: 'rgba(211,72,61,0.42)',
+                    mixBlendMode: 'multiply',
+                    borderRadius: 3 * safe.u,
+                  }}
+                />
+              );
+            })}
+          </PhotoCard>
+        </div>
+        {pull ? (
+          <div style={{position: 'absolute', left: 0, right: 0, top: top + ch + (safe.isShort ? 60 : 30) * safe.u, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 * safe.u}}>
+            <Label text={pull} delay={pullAt} size={safe.isShort ? 104 : 72} />
+            {pullSub ? <Label text={pullSub} delay={pullAt + 6} color="white" size={safe.isShort ? 50 : 40} /> : null}
+          </div>
+        ) : null}
       </Area>
     </SceneBg>
   );
@@ -299,7 +379,7 @@ export const ZoomLens: React.FC<Base & {src: string; aspect?: number; focus: {x:
 /* ------------------------------------------------------------------------------------------------ */
 
 /** A product video (screen recording, promo clip) playing inside a card with a label. */
-export const ScreenClip: React.FC<Base & {src: string; trim?: number; rate?: number; aspect?: number; label?: string; tone?: Tone}> = ({src, trim = 0, rate = 1, aspect = 1856 / 1560, label, tone = 'secondary'}) => {
+export const ScreenClip: React.FC<Base & {src: string; trim?: number; rate?: number; aspect?: number; label?: string; tone?: Tone}> = ({src, trim = 0, rate = 1, aspect = 1856 / 1560, label, tone = 'paper'}) => {
   const safe = useSafe();
   const {fps} = useVideoConfig();
   const enter = useSpringIn(0, {damping: 14});

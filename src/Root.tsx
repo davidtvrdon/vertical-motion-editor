@@ -11,7 +11,7 @@ import type {EditPlan, Word} from './types';
 const OUTRO_FRAMES = Math.round(theme.outro.duration * 30);
 const PostRollPreview: React.FC = () => <PostRoll durationInFrames={OUTRO_FRAMES} />;
 
-const SIZE = {short: {width: 1080, height: 1920}, long: {width: 1920, height: 1080}} as const;
+const SIZE = {short: {width: 1080, height: 1920}, portrait: {width: 1080, height: 1350}, square: {width: 1080, height: 1080}, long: {width: 1920, height: 1080}} as const;
 
 const defaultPlan: EditPlan = {
   format: 'short',
@@ -58,6 +58,8 @@ export const Root: React.FC = () => (
     <Composition id="PostRoll" component={PostRollPreview} width={1080} height={1920} fps={30} durationInFrames={OUTRO_FRAMES} />
     <Composition id="StylePreview" component={StylePreview} width={1080} height={1920} fps={30} durationInFrames={PREVIEW_FRAMES} />
     <Composition id="GalleryShort" component={Gallery} defaultProps={{format: 'short' as const}} width={1080} height={1920} fps={30} durationInFrames={GALLERY_SECONDS * 30} />
+    <Composition id="GalleryPortrait" component={Gallery} defaultProps={{format: 'portrait' as const}} width={1080} height={1350} fps={30} durationInFrames={GALLERY_SECONDS * 30} />
+    <Composition id="GallerySquare" component={Gallery} defaultProps={{format: 'square' as const}} width={1080} height={1080} fps={30} durationInFrames={GALLERY_SECONDS * 30} />
     <Composition id="GalleryLong" component={Gallery} defaultProps={{format: 'long' as const}} width={1920} height={1080} fps={30} durationInFrames={GALLERY_SECONDS * 30} />
   </>
 );

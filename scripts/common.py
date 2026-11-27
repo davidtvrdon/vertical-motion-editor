@@ -14,20 +14,42 @@ BRAND = ROOT / "public" / "brand"
 
 # Allowed component names (keep in sync with src/components/*/index.tsx)
 SCENES = {
+    "IconFlow", "IconStat", "Meltdown", "AdStrike", "IconGrid",
     "BigNumber", "KineticTitle", "Versus", "BarChart", "ListScene",
     "ProductShowcase", "QuoteCard", "ChapterCard", "LogoSting",
     "ChatMock", "FlowDiagram", "BigQuestion",
     "DecisionCard", "SortingPipeline", "Blockers", "GrowthCurve", "ReleaseRace",
-    "Outgrow", "PredictionCard", "Trajectory", "Gauge", "IntervalTimeline", "Crowd", "Verdict", "RankSwap", "Hub", "LaggardRace", "PhoneNotification", "EventTimeline", "MoneyFlow", "Balance", "SearchBar", "PriceTag", "CalendarDate", "WorldMap", "LayerStack", "BeforeAfter", "Newspaper", "Battery", "Terminal", "Acquisition", "SocialPost",
-    "Hero", "PhotoStack", "Callouts", "ZoomLens", "ScreenClip", "Lineup", "LockedGrid", "SignalBars", "PortPlug", "Thermometer", "LookAlike", "SiteWall", "SiteBuild", "ImageWipe", "RobotFleet", "MuseCard", "FrameAnalysis",
+    "Outgrow", "PredictionCard", "Trajectory", "Gauge", "IntervalTimeline", "Crowd", "Verdict", "RankSwap", "Hub", "LaggardRace", "PhoneNotification", "EventTimeline", "MoneyFlow", "Balance", "SearchBar", "PriceTag", "CalendarDate", "WorldMap", "LayerStack", "BeforeAfter", "Newspaper", "Battery", "Terminal", "Acquisition", "SocialPost", "VoyagerFlight", "MoonDayNight", "CraterReactor", "SunlightFalloff", "ReactorPowers", "PoleRace", "LunarRules", "LunarLanding", "TwoBases", "RocketLaunch", "ReactorFall", "Fallout", "OneInAHundredThousand", "WeighIt", "RiskEquation", "VoyagerPair", "SolarSystemExit", "RTGDiagram", "FirmwareUpload", "SignalPing", "Hero", "PhotoStack", "Callouts", "ZoomLens", "ScreenClip", "Lineup", "DocumentHighlight", "LockedGrid", "SignalBars", "PortPlug", "Thermometer", "LookAlike", "SiteWall", "SiteBuild", "ImageWipe", "Spreadsheet",
+    "CountryMap", "CloudCrash", "DataCenters", "RecordingGlasses", "Rename", "Interview", "Dodge", "Cluster", "Deal",
+    "PriceDrop", "CallLog", "LeakPipe", "NeedleGrid", "Myth", "MemoryWall", "GameTitle", "TvApps", "StretchBar", "Tombstone", "AlarmClock", "SleepPhases",
+    "SunBake", "NoAirCooling", "RadiatorPanel", "PitchRadiator", "CarAnalogy", "PermitOrbit", "BoxToSwarm", "BoxBurstSwarm", "SatelliteShell", "BoosterLanding", "BoosterReturn", "LaunchCadence", "OrbitPass", "LatencyRace", "FiberVsVacuum",
+    "OrgChart",
+    "CroppedPhoto", "CarGlitch", "RefsToScene", "BurningCash",
+    "BoxOnRocket", "DroneShow", "SatCount", "ProvenTech", "PlantTimer", "PanelFactory", "FarPlant", "SolarOrbit", "NoNeighbours", "ThrowawayRockets", "ShuttleGap", "LaunchCalendar", "LaunchTally", "NoPitStop", "SwapOut", "Deorbit", "JunkOrbit", "ServiceArm", "ModularLink",
+    "ThreadZoom", "ReelDuo", "WindowStack", "AutoBadges",
 }
 OVERLAYS = {
-    "HookTitle", "KeywordPop", "LowerThird", "StatBadge", "ProductCard",
-    "ListOverlay", "Sticker", "ProgressBar", "CTA",
+    "HookTitle", "GuestCard", "KeywordPop", "LowerThird", "StatBadge", "ProductCard",
+    "ListOverlay", "Sticker", "ProgressBar", "CTA", "Explainer", "IconPop",
+    # 2026 on-face overlays
+    "IconBurst", "NewsTicker", "QuoteBubble", "MeterBar", "Pointer",
 }
-TRANSITIONS = {"cut", "whip", "zoom", "flash", "slide", "box"}
+# split-screen overlays: drawn on the seam between the two halves
+SPLIT_OVERLAYS = {"VsSeam", "SeamTicker", "NameTags", "SeamBadge"}
+OVERLAYS |= SPLIT_OVERLAYS
+TRANSITIONS = {"cut", "whip", "zoom", "flash", "slide", "box", "iris", "dip", "dots"}
 TONES = {"paper", "primary", "dark", "secondary"}
-BACKDROPS = {"classic", "circuit", "grid", "dots", "rays", "rings", "collage", "shapes", "split", "tape"}
+
+# ideas the editing runs added to the library (scripts/grow_library.py): src/components/grown/ideas.json
+GROWN = []
+_ideas = ROOT / "src" / "components" / "grown" / "ideas.json"
+if _ideas.exists():
+    import json as _json
+    GROWN = _json.loads(_ideas.read_text() or "[]")
+    SCENES |= {i["name"] for i in GROWN if i["kind"] == "scene"}
+    OVERLAYS |= {i["name"] for i in GROWN if i["kind"] != "scene"}
+    SPLIT_OVERLAYS |= {i["name"] for i in GROWN if i["kind"] == "split"}
+BACKDROPS = {"classic", "circuit", "icons", "grid", "dots", "rays", "rings", "collage", "shapes", "split", "tape", "dotfield", "iconfield", "poster"}
 
 # Platform UI insets, mirrored from src/lib/safe.tsx (1080x1920)
 SHORT_SAFE = {
@@ -36,6 +58,16 @@ SHORT_SAFE = {
     "shorts": dict(top=180, bottom=400, left=60, right=150),
     "all": dict(top=220, bottom=480, left=60, right=150),
 }
+
+
+# Output formats: (width, height). Everything except "long" is a social clip (punchy rhythm, captions on, no-cover face logic).
+FORMATS = {"short": (1080, 1920), "portrait": (1080, 1350), "square": (1080, 1080), "long": (1920, 1080)}
+FORMAT_HELP = "short = 9:16 (TikTok, Reels, Shorts; default) · portrait = 4:5 feed · square = 1:1 · long = 16:9 (YouTube, talks, courses)"
+
+
+def is_social(fmt: str) -> bool:
+    """Short-form social clip layout (9:16, 4:5, 1:1) rather than 16:9 long form."""
+    return fmt != "long"
 
 
 def project_dir(name_or_path: str) -> Path:

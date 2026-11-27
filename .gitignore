@@ -9,10 +9,13 @@ __pycache__/
 .env.*
 !.env.example
 
-# Media stays local: each project folder keeps only its brief + plan in git.
+# Media stays local: each project folder keeps only its brief, plan, facts and scout notes in git.
 projects/*/*
 !projects/*/brief.md
 !projects/*/plan.json
+!projects/*/facts.md
+!projects/*/scout.json
+!projects/*/scout.md
 !projects/README.md
 reference-videos/*
 !reference-videos/README.md

@@ -19,6 +19,9 @@
 **Must-show moments** (phrase → what should be on screen):
 - "…" →
 
+**Sources for figures / claims** (links; they go on screen as a source tag and into facts.md):
+-
+
 **B-roll themes (want):**
 **B-roll to avoid:**
 

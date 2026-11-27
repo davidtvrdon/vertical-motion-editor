@@ -32,7 +32,7 @@ from pathlib import Path
 from common import ROOT, load_env, load_json, project_dir, save_json
 
 API = "https://api.pexels.com"
-UA = "vertical-motion-editor/1.0 (Pexels API client)"
+UA = "motion-editor/1.0 (Pexels API client)"
 CACHE = ROOT / ".cache" / "pexels"
 
 
@@ -127,8 +127,8 @@ def fill(project: str, dry: bool = False) -> None:
     proj = project_dir(project)
     plan_path = proj / "plan.json"
     plan = load_json(plan_path)
-    short = plan["format"] == "short"
-    orientation = "portrait" if short else "landscape"
+    orientation = {"short": "portrait", "portrait": "portrait", "square": "square"}.get(plan["format"], "landscape")
+    short = orientation != "landscape"
     min_side = 1080
     used = {c.get("pexels_id") for c in plan.get("cuts", []) if c.get("pexels_id")}
     changed = 0

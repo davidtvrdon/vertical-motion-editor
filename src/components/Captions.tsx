@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {colors, fonts, textOutline, theme} from '../brand';
+import {colors, fonts, LOCALE, textOutline, theme} from '../brand';
 import {useSafe} from '../lib/safe';
 import type {Cut, Word} from '../types';
 import {BrandBox} from './BrandBox';
@@ -33,7 +33,7 @@ export const Captions: React.FC<{
   words: Word[];
   emphasis?: string[];
   maxWords?: number;
-  style?: 'outline' | 'clean';
+  style?: 'outline' | 'white' | 'plain' | 'clean';
   cuts?: Cut[];
   /** stretches where two speakers are stacked: captions sit just below the seam instead */
   splitScreen?: {start: number; end: number}[];
@@ -46,10 +46,12 @@ export const Captions: React.FC<{
   const {fps} = useVideoConfig();
   const safe = useSafe();
   const t = frame / fps;
+  // 'white': white fill, dark outline, no accent colour (the most legible). 'plain' (poster look): UPPERCASE, no emphasis,
+  // airy tracking, longer lines. Omitted: the theme decides for vertical formats, 'clean' for landscape.
   const mode = style ?? (safe.isShort ? theme.captions.style : 'clean');
   const chunks = useMemo(
-    () => chunkWords(words, maxWords ?? (safe.isShort ? 3 : 7), safe.isShort ? 22 : 48),
-    [words, maxWords, safe.isShort],
+    () => chunkWords(words, maxWords ?? (safe.isShort ? (mode === 'plain' ? 5 : 3) : 7), safe.isShort ? (mode === 'plain' ? 23 : 20) : 48),
+    [words, maxWords, safe.isShort, mode],
   );
   const emph = useMemo(() => new Set(emphasis.map(norm)), [emphasis]);
 
@@ -61,7 +63,11 @@ export const Captions: React.FC<{
   if (!chunk || hidden || (outro != null && t >= outro)) return null;
 
   const pop = spring({frame: frame - Math.round(chunk.s * fps), fps, config: {damping: 13, stiffness: 220, mass: 0.6}});
-  const size = (safe.isShort ? 76 : 46) * safe.u;
+  // One line, always: shrink the type until the whole chunk fits the safe width (≈ 0.62 em per glyph, 0.28 em gaps, boxed words pad 0.44 em)
+  const base = (safe.isShort ? (mode === 'plain' ? 54 : 76) : 46) * safe.u;
+  const isEmph = (w: Word) => mode === 'outline' && emph.has(norm(w.w));
+  const em = chunk.words.reduce((n, w) => n + w.w.replace(/[,;:]$/, '').length * 0.62 + (isEmph(w) ? 0.44 : 0), 0) + Math.max(0, chunk.words.length - 1) * 0.3;
+  const size = Math.min(base, (safe.w * 0.98) / Math.max(1, em));
 
   // Short: bottom of the safe area (under the chin on typical framing, above platform UI). Long: bottom.
   const bottom = safe.isShort ? safe.insets.bottom + safe.h * 0.035 : safe.insets.bottom;
@@ -79,10 +85,11 @@ export const Captions: React.FC<{
           right: safe.insets.right,
           ...(onSeam ? {...seamPos, transform: `scale(${interpolate(pop, [0, 1], [0.85, 1])})`} : {bottom}),
           display: 'flex',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
+          whiteSpace: 'nowrap',
           justifyContent: 'center',
           alignItems: 'center',
-          gap: `${0.12 * size}px ${0.28 * size}px`,
+          gap: `${(mode === 'plain' ? 0.16 : 0.12) * size}px ${(mode === 'plain' ? 0.3 : 0.28) * size}px`,
           ...(onSeam ? {} : {transform: `scale(${interpolate(pop, [0, 1], [0.85, 1])})`}),
           transformOrigin: onSeam && !above ? '50% 0%' : '50% 100%',
         }}
@@ -91,8 +98,9 @@ export const Captions: React.FC<{
           const active = t >= w.s && t < w.e + 0.05;
           const spoken = t >= w.s;
           const isEmph = emph.has(norm(w.w));
-          const text = w.w.replace(/[,;:]$/, '');
-          if (isEmph && theme.captions.emphasis === 'box' && (mode === 'outline' || safe.isShort)) {
+          const raw = w.w.replace(/[,;:]$/, '');
+          const text = mode === 'plain' ? raw.toLocaleUpperCase(LOCALE) : raw;
+          if (isEmph && theme.captions.emphasis === 'box' && (mode === 'outline' || safe.isShort) && mode !== 'white' && mode !== 'plain') {
             return (
               <BrandBox key={i} color="primary" depth={10 * safe.u} stroke={5 * safe.u} padding="0.02em 0.22em" style={{marginRight: 10 * safe.u}}>
                 <span style={{fontSize: size, fontWeight: 900}}>{text}</span>
@@ -104,15 +112,17 @@ export const Captions: React.FC<{
               key={i}
               style={{
                 fontFamily: fonts.display,
-                fontWeight: mode === 'outline' ? 900 : 700,
+                fontWeight: mode === 'outline' || mode === 'white' ? 900 : 700,
                 fontSize: size,
-                lineHeight: 1.1,
-                letterSpacing: '-0.01em',
+                lineHeight: mode === 'plain' ? 1.22 : 1.1,
+                letterSpacing: mode === 'plain' ? '0.055em' : '-0.01em',
                 color: mode === 'outline' ? (active ? colors.primary : colors.white) : colors.white,
-                opacity: mode === 'clean' || spoken ? 1 : 0.9,
-                ...(mode === 'outline'
-                  ? textOutline(10 * safe.u)
-                  : {textShadow: '0 2px 12px rgba(0,0,0,0.85), 0 0 3px rgba(0,0,0,0.9)'}),
+                opacity: mode === 'clean' || mode === 'plain' || spoken ? 1 : 0.9,
+                ...(mode === 'outline' || mode === 'white'
+                  ? textOutline(mode === 'white' ? 12 * safe.u : 10 * safe.u)
+                  : mode === 'plain'
+                    ? {...textOutline(8 * safe.u), textShadow: `0 ${4 * safe.u}px ${2 * safe.u}px rgba(0,0,0,0.95), 0 ${10 * safe.u}px ${28 * safe.u}px rgba(0,0,0,0.85), 0 0 ${52 * safe.u}px rgba(0,0,0,0.6)`}
+                    : {textShadow: '0 2px 12px rgba(0,0,0,0.85), 0 0 3px rgba(0,0,0,0.9)'}),
               }}
             >
               {text}

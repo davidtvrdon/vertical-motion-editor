@@ -1,6 +1,6 @@
 # Safe zones
 
-Vertical platforms draw UI over the video. Values (px on 1080×1920) live in `src/lib/safe.tsx`
+Full-screen 9:16 players draw UI over the video; feeds and landscape players don't. Values (px) live in `src/lib/safe.tsx`
 and `scripts/common.py`. They are conservative approximations; the apps change their UI, so re-check
 occasionally by rendering with `"debug": {"safeZones": true}` and comparing with a screenshot of a
 real post.
@@ -11,7 +11,8 @@ real post.
 | Reels | 220 | 420 | 60 | 140 | top: Reels header, camera · bottom: caption, audio, nav · right: action rail |
 | Shorts | 180 | 400 | 60 | 150 | top: search/menu · bottom: title, channel, subscribe · right: action rail |
 | **all** (default) | 220 | 480 | 60 | 150 | union of the three: safe everywhere |
-| 16:9 long | 60 | 70 | 96 | 96 | classic 5 % title-safe (see other-formats.md) |
+| 4:5 portrait · 1:1 square | 70 | 90 | 64 | 64 | feed posts: no UI on the picture; an even margin keeps text off cropped/rounded edges. Layouts in `square` scale to 0.8 |
+| 16:9 long | 60 | 70 | 96 | 96 | classic 5 % title-safe (see formats.md) |
 
 ## Layout bands on 9:16 (with `all`)
 
@@ -30,5 +31,5 @@ real post.
 ```
 
 - Framing: vertical recordings usually have the eyes around y 600–800. If the face sits lower, the top band gets bigger. If the face is high (tight framing), move overlays to `position: "upper"` only when they don't hit the eyes. Always check the review stills.
-- 16:9 sources cropped to 9:16: set `source.focusX` to the speaker (0.3 when they sit left of center). A zoom's `x`/`y` moves the zoom origin toward a point, which helps a little with two people in frame. Per-speaker reframing of a two-shot is done by hand with `source.focusTrack` (see other-formats.md); or record vertically.
+- 16:9 sources cropped to 9:16: set `source.focusX` to the speaker (0.3 when they sit left of center). A zoom's `x`/`y` moves the zoom origin toward a point, which helps a little with two people in frame. Per-speaker reframing of a two-shot: `source.focusTrack` (see formats.md, `shot_map.py`); or record vertically.
 - Right edge: nothing important in the last 150 px (like/comment buttons).

@@ -2,42 +2,24 @@
  * Overlays sit ON TOP of the talking head (and captions sit on top of overlays).
  * Every overlay positions itself inside the platform safe area via useSafe().
  * Each receives its plan props plus `durationInFrames`.
- * Document new overlays in .claude/skills/vertical-motion-editor/references/components.md
+ * Document new overlays in .claude/skills/motion-editor/references/components.md
  */
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
-import {colors, dropShadow, fonts, glue, LOCALE, textOutline} from '../../brand';
+import {AbsoluteFill, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {colors, dropShadow, edge, fonts, glue, hardShadow, LOCALE, textOutline} from '../../brand';
 import {clamp, useExit, useProgress, useSpringIn} from '../../lib/anim';
-import {useSafe} from '../../lib/safe';
+import {LayoutProvider, useSafe} from '../../lib/safe';
+import type {Backdrop} from '../../types';
 import {BoxColor, BrandBox} from '../BrandBox';
+import {resolveLook, SceneLook} from '../Look';
+import {SCENES} from '../scenes';
+import {BackdropContext} from '../scenes/common';
+import {Icon3D} from '../scenes/poster';
 
-type Base = {durationInFrames: number};
-type Pos = 'top' | 'upper' | 'center' | 'lower' | 'seam';
-/** 'seam' boxes hang above the split-screen seam: shift up by their own height. */
-const seamShift = (p: Pos) => (p === 'seam' ? 'translateY(-100%)' : p === 'center' ? 'translateY(-50%)' : undefined);
-
-/** Box that drops in from above, lands, then extrudes. */
-const DropIn: React.FC<{durationInFrames: number; delay?: number; children: (extrude: number) => React.ReactNode; style?: React.CSSProperties}> = ({
-  durationInFrames,
-  delay = 0,
-  children,
-  style,
-}) => {
-  const s = useSpringIn(delay);
-  const ex = useSpringIn(delay + 5, {damping: 12});
-  const exit = useExit(durationInFrames);
-  return (
-    <div
-      style={{
-        transform: `translateY(${(1 - s) * -60}px) scale(${0.9 + 0.1 * s})`,
-        opacity: Math.min(1, s * 2) * exit,
-        ...style,
-      }}
-    >
-      {children(ex)}
-    </div>
-  );
-};
+import {Base, DropIn, Pos, seamShift} from './shared';
+import {EXTRA_OVERLAYS} from './extra';
+import {SPLIT_OVERLAYS} from './split';
+import {GROWN_OVERLAYS} from '../grown';
 
 /** Big hook headline for the first 1–3 s of a short. 1–2 lines, ≤ 6 words. */
 export const HookTitle: React.FC<Base & {text: string; highlight?: string; color?: BoxColor; position?: Pos}> = ({
@@ -135,6 +117,56 @@ export const KeywordPop: React.FC<Base & {text: string; sub?: string; color?: Bo
   );
 };
 
+/** A 3D poster icon pops in next to a short label. Use instead of a plain KeywordPop when an object fits. */
+export const IconPop: React.FC<Base & {icon: string; text: string; sub?: string; color?: BoxColor; position?: Pos; side?: 'left' | 'right'}> = ({icon, text, sub, color = 'primary', position = 'top', side = 'left', durationInFrames}) => {
+  const safe = useSafe();
+  const s = useSpringIn(0, {damping: 8, stiffness: 190});
+  const exit = useExit(durationInFrames);
+  const size = (safe.isShort ? 76 : 64) * safe.u;
+  const wob = Math.sin(useCurrentFrame() / 4) * (1 - Math.min(1, s)) * 18;
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: 'absolute',
+          top: safe.anchorY(position),
+          left: safe.x,
+          width: safe.w,
+          transform: seamShift(position),
+          display: 'flex',
+          flexDirection: side === 'left' ? 'row' : 'row-reverse',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 22 * safe.u,
+          opacity: exit,
+        }}
+      >
+        <div style={{transform: `scale(${s}) rotate(${wob}deg)`}}>
+          <Icon3D name={icon} size={(safe.isShort ? 210 : 150) * safe.u} />
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', alignItems: side === 'left' ? 'flex-start' : 'flex-end', gap: 12 * safe.u}}>
+          <DropIn durationInFrames={durationInFrames} delay={3}>
+            {(ex) => (
+              <BrandBox color={color} extrude={ex} depth={16 * safe.u}>
+                <span style={{fontSize: size, fontWeight: 900}}>{glue(text)}</span>
+              </BrandBox>
+            )}
+          </DropIn>
+          {sub ? (
+            <DropIn durationInFrames={durationInFrames} delay={8}>
+              {(ex) => (
+                <BrandBox color="white" extrude={ex} depth={9 * safe.u} stroke={5 * safe.u}>
+                  <span style={{fontSize: size * 0.48, fontWeight: 700}}>{glue(sub)}</span>
+                </BrandBox>
+              )}
+            </DropIn>
+          ) : null}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 /** Name + role. Long form: bottom-left. Short: upper safe area. */
 export const LowerThird: React.FC<Base & {name: string; title?: string}> = ({name, title, durationInFrames}) => {
   const safe = useSafe();
@@ -180,10 +212,12 @@ const formatNumber = (n: number, decimals: number, locale: string) =>
 
 /** Counting number badge, e.g. "699 €", "400×", "2,4 mil. €". */
 export const StatBadge: React.FC<
-  Base & {value: number; from?: number; prefix?: string; suffix?: string; label?: string; decimals?: number; locale?: string; position?: Pos; color?: BoxColor}
-> = ({value, from = 0, prefix = '', suffix = '', label, decimals = 0, locale = LOCALE, position = 'top', color = 'primary', durationInFrames}) => {
+  Base & {value: number; from?: number; prefix?: string; suffix?: string; label?: string; decimals?: number; locale?: string; position?: Pos; color?: BoxColor; count?: boolean}
+> = ({value, from = 0, prefix = '', suffix = '', label, decimals = 0, locale = LOCALE, position = 'top', color = 'primary', count = true, durationInFrames}) => {
   const safe = useSafe();
-  const p = useProgress(3, Math.max(8, Math.min(26, durationInFrames * 0.35)));
+  // count: false = show the exact figure at once (real prices / results never pass through invented values)
+  const counted = useProgress(3, Math.max(8, Math.min(26, durationInFrames * 0.35)));
+  const p = count ? counted : 1;
   const size = (safe.isShort ? 130 : 110) * safe.u;
   return (
     <AbsoluteFill>
@@ -336,10 +370,120 @@ export const CTA: React.FC<Base & {text: string; sub?: string; position?: Pos}> 
   <KeywordPop text={text} sub={sub} color="dark" position={position} tilt={0} durationInFrames={durationInFrames} />
 );
 
+
+/** Guest introduction for the first seconds: name on a red box, role + company on a black one. One line each, shrunk to fit. */
+export const GuestCard: React.FC<Base & {name: string; role?: string; company?: string; position?: Pos}> = ({name, role = 'Guest', company, position = 'top', durationInFrames}) => {
+  const safe = useSafe();
+  const line = company ? `${role} · ${company}` : role;
+  const nameSize = Math.min((safe.isShort ? 96 : 72) * safe.u, ((safe.w - 90 * safe.u) / Math.max(1, name.length * 0.64)));
+  const lineSize = Math.min((safe.isShort ? 54 : 40) * safe.u, ((safe.w - 90 * safe.u) / Math.max(1, line.length * 0.62)));
+  return (
+    <AbsoluteFill>
+      <div style={{position: 'absolute', top: safe.anchorY(position), left: safe.x, width: safe.w, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 * safe.u, transform: seamShift(position)}}>
+        <DropIn durationInFrames={durationInFrames}>
+          {(ex) => (
+            <BrandBox color="primary" extrude={ex} depth={18 * safe.u} padding="0.14em 0.34em">
+              <span style={{fontSize: nameSize, fontWeight: 900, whiteSpace: 'nowrap'}}>{name}</span>
+            </BrandBox>
+          )}
+        </DropIn>
+        <DropIn durationInFrames={durationInFrames} delay={4}>
+          {(ex) => (
+            <BrandBox color="dark" extrude={ex} depth={12 * safe.u} stroke={5 * safe.u} padding="0.14em 0.4em">
+              <span style={{fontSize: lineSize, fontWeight: 800, whiteSpace: 'nowrap'}}>{line}</span>
+            </BrandBox>
+          )}
+        </DropIn>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Explanatory graphic while the face stays on screen: any full-frame scene (WorldMap, FlowDiagram,
+ * DataCenters, …) rendered live inside a brand-framed card. The scene lays itself out on a 16:9-ish
+ * virtual canvas (format "long"), so it keeps its build-up animation and readable text sizes.
+ * `band`: 'top' = card above the eyes (forehead/hair, default); 'half' = covers the whole upper half
+ * (split-screen: sits over the listening speaker); 'seam' = hangs just above the split-screen seam.
+ */
+export const Explainer: React.FC<
+  Base & {scene: string; props?: Record<string, unknown>; band?: 'top' | 'half' | 'seam'; height?: number; label?: string; bg?: Backdrop; tilt?: number; boost?: number}
+> = ({scene, props = {}, band = 'top', height, label, bg = 'grid', tilt = 0, boost = 2, durationInFrames}) => {
+  const safe = useSafe();
+  const {width} = useVideoConfig();
+  const s = useSpringIn(0);
+  const exit = useExit(durationInFrames);
+  const Scene = SCENES[scene];
+  const margin = 44 * safe.u;
+  const cardW = width - 2 * margin;
+  const cardH = (height ?? {top: 480, half: 700, seam: 380}[band]) * safe.u;
+  const top = band === 'seam' ? safe.height / 2 - 20 * safe.u - cardH : safe.insets.top + 8 * safe.u;
+  const k = 0.5 * safe.u; // inner canvas is 2× the card: scene text (70–110 px) lands at 35–55 px
+  const iw = Math.round(cardW / k);
+  const ih = Math.round(cardH / k);
+  const look = resolveLook();
+  if (!Scene) return null;
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: 'absolute',
+          left: margin,
+          top,
+          width: cardW,
+          height: cardH,
+          transform: `translateY(${(1 - s) * -50}px) scale(${0.92 + 0.08 * s}) rotate(${tilt}deg)`,
+          opacity: Math.min(1, s * 2) * exit,
+          border: edge(6 * safe.u),
+          boxShadow: hardShadow(14 * safe.u * s),
+          overflow: 'hidden',
+          background: colors.paper,
+        }}
+      >
+        <div style={{position: 'absolute', left: 0, top: 0, width: iw, height: ih, transform: `scale(${k})`, transformOrigin: '0 0'}}>
+          <Sequence width={iw} height={ih} layout="none">
+            <LayoutProvider format="long" platform="youtube" uScale={boost} insets={{top: 36, bottom: 36, left: 56, right: 56}}>
+              <BackdropContext.Provider value={bg}>
+                {look ? (
+                  <SceneLook look={look}>
+                    <Scene {...props} durationInFrames={durationInFrames} />
+                  </SceneLook>
+                ) : (
+                  <Scene {...props} durationInFrames={durationInFrames} />
+                )}
+              </BackdropContext.Provider>
+            </LayoutProvider>
+          </Sequence>
+        </div>
+        {label ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              background: colors.dark,
+              color: colors.white,
+              fontFamily: fonts.body,
+              fontWeight: 800,
+              fontSize: 30 * safe.u,
+              padding: `${6 * safe.u}px ${16 * safe.u}px`,
+            }}
+          >
+            {label}
+          </div>
+        ) : null}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const OVERLAYS: Record<string, React.FC<any>> = {
+  Explainer,
   HookTitle,
+  GuestCard,
   KeywordPop,
+  IconPop,
   LowerThird,
   StatBadge,
   ProductCard,
@@ -347,4 +491,7 @@ export const OVERLAYS: Record<string, React.FC<any>> = {
   Sticker,
   ProgressBar,
   CTA,
+  ...EXTRA_OVERLAYS,
+  ...SPLIT_OVERLAYS,
+  ...GROWN_OVERLAYS,
 };

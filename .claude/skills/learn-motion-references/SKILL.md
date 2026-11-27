@@ -1,12 +1,12 @@
 ---
 name: learn-motion-references
-description: Study a library of reference videos (motion-graphics tutorials, or videos in a style the user admires) and distill them into rules and new components for the vertical-motion-editor skill. Use when the user drops videos into reference-videos/ and asks to "learn from these", "ingest the reference videos", "analyse my motion graphics tutorials", or to continue a previous ingestion batch.
+description: Study a library of reference videos (motion-graphics tutorials, or videos in a style the user admires) and distill them into rules and new components for the motion-editor skill. Use when the user drops videos into reference-videos/ and asks to "learn from these", "ingest the reference videos", "analyse my motion graphics tutorials", or to continue a previous ingestion batch.
 ---
 
 # Learn from reference videos
 
 Goal: turn raw reference videos into **(1)** per-video notes, **(2)** concrete rules in
-`vertical-motion-editor/references/motion-principles.md` Part B, and **(3)** a backlog of components worth building.
+`motion-editor/references/motion-principles.md` Part B, and **(3)** a backlog of components worth building.
 Raw videos never go into git. Only the distilled knowledge does. Respect the creators: learn the *technique*, never copy their branding,
 and don't publish their transcripts (the `knowledge/` folder is for your own notes; keep the repo public only if the notes are your words).
 
@@ -35,7 +35,7 @@ For each video:
 After each batch, re-run `python3 scripts/ingest_references.py` (cheap: it only refreshes INDEX.md) and tell the user how many are done.
 
 ## 3. Synthesize (after all batches, or every ~15 videos)
-- Merge the notes into `.claude/skills/vertical-motion-editor/references/motion-principles.md` → **Part B**, grouped by
+- Merge the notes into `.claude/skills/motion-editor/references/motion-principles.md` → **Part B**, grouped by
   theme (hooks, typography, timing & easing, transitions, layout, data viz, sound, b-roll). One bullet per rule, in your own words. Deduplicate.
   When teachers disagree, note both and pick one for the user's style.
 - If a rule changes a default (e.g. entrance length, caption size), **propose the code change** to the user with

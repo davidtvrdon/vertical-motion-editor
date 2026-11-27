@@ -4,7 +4,8 @@ import {Captions} from './components/Captions';
 import {Cutaway} from './components/Cutaway';
 import {OVERLAYS} from './components/overlays';
 import {OverlayFrame, roomWindows} from './components/OverlayFrame';
-import {BackdropContext, SceneBg} from './components/scenes/common';
+import {BackdropContext, BrandContext, SceneBg} from './components/scenes/common';
+import {PosterIconsContext} from './components/scenes/poster';
 import {PostRoll, postRollSeconds} from './components/PostRoll';
 import {SafeZoneGuide} from './components/SafeZoneGuide';
 import {TalkingHead} from './components/TalkingHead';
@@ -14,7 +15,7 @@ import {insetsFor, LayoutProvider} from './lib/safe';
 import type {Cut, EditPlan, Sfx} from './types';
 
 /** Transitions that get an automatic whoosh when audio.autoSfx is on. */
-const WHOOSH = new Set(['whip', 'slide', 'zoom', 'box']);
+const WHOOSH = new Set(['whip', 'slide', 'zoom', 'box', 'dots']);
 
 /** Whoosh sits at 70 % of sfxVolume: audible on the cut, never on top of the voice (user preference). */
 const WHOOSH_LEVEL = 0.7;
@@ -79,7 +80,11 @@ export const Edit: React.FC<EditPlan> = (plan) => {
   const sceneCuts = (plan.cuts ?? []).map((c, i) => ({c, i})).filter(({c}) => c.type === 'scene');
   const offset = Math.floor((plan.duration ?? 0) * 7) % AUTO_BACKDROPS.length;
   const bgFor = new Map<number, Cut['bg']>();
-  sceneCuts.forEach(({c, i}, k) => bgFor.set(i, c.bg ?? (plan.sceneBg === 'auto' ? AUTO_BACKDROPS[(offset + k) % AUTO_BACKDROPS.length] : undefined)));
+  const fieldLook = plan.sceneBg === 'field';
+  // 2026 look: the moving dot field, with the new-logo icons floating on every other scene; 'poster' = the poster backdrop everywhere
+  sceneCuts.forEach(({c, i}, k) =>
+    bgFor.set(i, c.bg ?? (fieldLook ? (k % 2 === 0 ? 'iconfield' : 'dotfield') : plan.sceneBg === 'poster' ? 'poster' : plan.sceneBg === 'auto' ? AUTO_BACKDROPS[(offset + k) % AUTO_BACKDROPS.length] : undefined)),
+  );
 
   // a post-roll is appended after the edit: the edit (and its audio) stops at plan.duration
   const mainFrames = f(plan.duration);
@@ -95,14 +100,17 @@ export const Edit: React.FC<EditPlan> = (plan) => {
 
   return (
     <LayoutProvider format={plan.format} platform={plan.platform}>
+      <BrandContext.Provider value={fieldLook}>
       <AbsoluteFill style={{backgroundColor: '#000'}}>
         <Main>
         <TalkingHead
           plan={plan}
           rooms={rooms}
           backdrop={
-            <BackdropContext.Provider value="grid">
-              <SceneBg tone="paper" />
+            <BackdropContext.Provider value={plan.faceCard || plan.sceneBg === 'poster' ? 'poster' : fieldLook ? 'dotfield' : 'grid'}>
+              <PosterIconsContext.Provider value={{icons: ['robot', 'terminal', 'chip', 'server', 'cloud', 'wifi', 'laptop', 'headphones'], seed: 1, skip: [0]}}>
+                <SceneBg tone="paper" />
+              </PosterIconsContext.Provider>
             </BackdropContext.Provider>
           }
         />
@@ -157,6 +165,7 @@ export const Edit: React.FC<EditPlan> = (plan) => {
           </Sequence>
         ) : null}
       </AbsoluteFill>
+      </BrandContext.Provider>
     </LayoutProvider>
   );
 };

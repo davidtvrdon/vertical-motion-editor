@@ -13,6 +13,8 @@ The default language is the brand language (brand/brand.json → language). Proo
 (e.g. "chat gee pee tee" → ChatGPT) with scripts/fix_words.py.
 """
 import argparse
+import re
+import subprocess
 import sys
 
 from common import fmt_t, load_env, load_theme, project_dir, save_json
@@ -27,6 +29,35 @@ def fill_missing(words: list[dict]) -> list[dict]:
         nxt_s = next((words[j]["s"] for j in range(i + 1, len(words)) if "s" in words[j]), prev_e + 0.4)
         w["s"], w["e"] = prev_e, max(prev_e + 0.05, nxt_s)
     return words
+
+
+def silences(media: str, noise_db: int = -35, min_len: float = 0.6) -> list[tuple[float, float]]:
+    """(start, end) of silent stretches, via ffmpeg silencedetect. Speech sits around -16..-26 dB."""
+    out = subprocess.run(["ffmpeg", "-nostats", "-i", media, "-af", f"silencedetect=noise={noise_db}dB:d={min_len}", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", out)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", out)]
+    return [(a, ends[i] if i < len(ends) else 1e9) for i, a in enumerate(starts)]
+
+
+def sanity(words: list[dict], media: str) -> list[dict]:
+    """Whisper invents text over silence ("Thank you.", "Titulky vytvoril…") and emits music/garbage tokens.
+    Learned from HyperFrames' caption rules: drop words that start inside a silent stretch (match by position,
+    not by text) and warn when a transcript is mostly junk."""
+    junk = sum(1 for w in words if re.search(r"[♪�]", w["w"]))
+    if words and junk / len(words) > 0.2:
+        print(f"WARNING: {junk}/{len(words)} tokens are music/garbage (♪ �): the audio is probably not clean speech; re-run with another --model or check the source")
+    try:
+        sil = silences(media)
+    except FileNotFoundError:
+        return words
+    kept, dropped = [], []
+    for w in words:
+        inside = any(a + 0.05 <= w["s"] < b - 0.05 and w["e"] <= b + 0.2 for a, b in sil)
+        (dropped if inside and w.get("score", 1) < 0.5 else kept).append(w)
+    if dropped:
+        print(f"dropped {len(dropped)} low-confidence words that start in silence: {' '.join(w['w'] for w in dropped)[:120]}")
+    return [w for w in kept if not re.fullmatch(r"[♪�\s]+", w["w"])]
 
 
 def main() -> None:
@@ -78,6 +109,7 @@ def main() -> None:
                 item.update(s=round(w["start"], 3), e=round(w["end"], 3), score=round(w.get("score", 0), 3))
             words.append(item)
     words = [w for w in fill_missing(words) if w["w"]]
+    words = sanity(words, str(media))
 
     save_json(proj / "transcript.json", {"language": args.language, "words": words, "segments": segments})
     with open(proj / "transcript.txt", "w", encoding="utf-8") as f:

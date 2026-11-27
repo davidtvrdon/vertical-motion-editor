@@ -12,6 +12,12 @@ import {BACKDROPS} from './backdrops';
 /** Set by Cutaway from cut.bg (or the plan's auto rotation); read by SceneBg. */
 export const BackdropContext = createContext<Backdrop | undefined>(undefined);
 
+/** plan.sceneBg === 'field': the light moving dot field behind every scene (set in Edit.tsx). */
+export const BrandContext = createContext<boolean>(false);
+
+/** Under the field look, saturated scene tones become light paper; only an explicit 'dark' survives. */
+export const brandTone = (tone?: string): Tone => (tone === 'dark' ? 'dark' : 'paper');
+
 export type Base = {durationInFrames: number};
 export type Tone = 'paper' | 'primary' | 'dark' | 'secondary';
 
@@ -197,7 +203,8 @@ const SIGNATURE: Record<string, React.FC<{tone: Tone}>> = {
  */
 export const SceneBg: React.FC<{tone?: Tone; children?: React.ReactNode}> = ({tone = 'paper', children}) => {
   const t = TONE[tone];
-  const bd = useContext(BackdropContext) ?? (tone === 'secondary' ? (theme.background.secondary as Backdrop) : undefined);
+  const field = useContext(BrandContext);
+  const bd = useContext(BackdropContext) ?? (field ? ('dotfield' as Backdrop) : tone === 'secondary' ? (theme.background.secondary as Backdrop) : undefined);
   if (bd && bd !== 'classic' && bd !== 'circuit') {
     const Layer = BACKDROPS[bd];
     return (

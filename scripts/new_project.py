@@ -18,16 +18,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import BRAND, ROOT, ffprobe, need, project_dir, save_json
+from common import BRAND, ffprobe, FORMAT_HELP, FORMATS, need, project_dir, ROOT, save_json
 
-TEMPLATES = ROOT / ".claude" / "skills" / "vertical-motion-editor" / "templates"
+TEMPLATES = ROOT / ".claude" / "skills" / "motion-editor" / "templates"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
     ap.add_argument("video")
-    ap.add_argument("--format", choices=["short", "long"], default="short", help="short = vertical 9:16 (default); long = 16:9 (see references/other-formats.md)")
+    ap.add_argument("--format", choices=list(FORMATS), default="short", help=FORMAT_HELP)
     ap.add_argument("--level", choices=["quick", "medium", "advanced"], default="quick")
     ap.add_argument("--transcode", action="store_true", help="always transcode to CFR 30 fps H.264")
     args = ap.parse_args()
@@ -40,10 +40,10 @@ def main() -> None:
 
     meta = ffprobe(src)
     fmt = args.format
-    if fmt == "short":
-        if meta["width"] and meta["height"] and meta["width"] > meta["height"]:
-            print(f"note: the source is landscape ({meta['width']}x{meta['height']}). The short format is 9:16: the renderer crops the frame "
-                  "around the speaker (plan.source.focusX). For a wide source with two people, see references/other-formats.md.")
+    ow, oh = FORMATS[fmt]
+    if meta["width"] and meta["height"] and (meta["width"] / meta["height"]) - (ow / oh) > 0.2:
+        print(f"note: the source ({meta['width']}x{meta['height']}) is wider than the {fmt} format ({ow}x{oh}): the renderer crops the frame "
+              "around the speaker (plan.source.focusX). For a wide source with two people, see references/formats.md.")
 
     target = proj / "source.mp4"
     if target.exists() or target.is_symlink():

@@ -48,7 +48,7 @@ const Title: React.FC<{text?: string; color?: 'dark' | 'white' | 'primary'; size
 export const PhoneNotification: React.FC<Base & {notifications: {app?: string; title: string; text?: string}[]; time?: string; tone?: Tone}> = ({
   notifications,
   time = '9:41',
-  tone = 'secondary',
+  tone = 'paper',
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
@@ -72,7 +72,7 @@ export const PhoneNotification: React.FC<Base & {notifications: {app?: string; t
           height: phoneH,
           borderRadius: phoneW * 0.12,
           border: edge(10 * safe.u),
-          background: `linear-gradient(170deg, ${colors.secondaryDark} 0%, ${colors.dark} 100%)`,
+          background: colors.dark,
           boxShadow: hardShadow(18 * safe.u),
           overflow: 'hidden',
         }}
@@ -254,14 +254,15 @@ export const Balance: React.FC<Base & {left: {label: string; items?: string[]}; 
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
-  const {width} = useVideoConfig();
   const safe = useSafe();
   const t = TONE[tone];
   const s = useS(125, 72);
   const step = useStep();
-  const cx = width / 2;
+  // Centre on the safe area (not the frame) and size the arm so both pans and their labels stay inside it.
+  const cx = safe.x + safe.w / 2;
   const pivotY = safe.y + safe.h * (safe.isShort ? 0.4 : 0.3);
-  const arm = Math.min(safe.w * 0.4, 420 * safe.u);
+  const panW = Math.min(safe.w * 0.42, 400 * safe.u);
+  const arm = Math.min(safe.w / 2 - panW / 2, 420 * safe.u);
   const tip = interpolate(frame, [durationInFrames * 0.62, durationInFrames * 0.78], [0, heavier === 'right' ? 1 : -1], {...clamp, easing: Easing.out(Easing.back(2))});
   const ang = tip * 12;
   const rad = (ang * Math.PI) / 180;
@@ -284,7 +285,6 @@ export const Balance: React.FC<Base & {left: {label: string; items?: string[]}; 
         const ex = cx + dir * arm * Math.cos(rad);
         const ey = pivotY + dir * arm * Math.sin(rad);
         const hang = 160 * safe.u;
-        const panW = Math.min(arm * 0.95, 400 * safe.u);
         const items = itemsAll.map((it, i) => ({...it, i})).filter((it) => it.d === dir);
         return (
           <React.Fragment key={dir}>
@@ -302,8 +302,8 @@ export const Balance: React.FC<Base & {left: {label: string; items?: string[]}; 
               })}
             </div>
             <div style={{position: 'absolute', left: ex - panW / 2, top: ey + hang, width: panW, height: 22 * safe.u, background: dir === (heavier === 'right' ? 1 : -1) ? colors.primary : colors.white, border: edge(6 * safe.u), borderRadius: `0 0 ${40 * safe.u}px ${40 * safe.u}px`}} />
-            <div style={{position: 'absolute', left: ex - panW / 2, top: ey + hang + 50 * safe.u, width: panW, textAlign: 'center'}}>
-              <T size={s * 0.72} weight={900} color={t.fg}>{glue(side.label)}</T>
+            <div style={{position: 'absolute', left: ex - panW / 2, top: ey + hang + 64 * safe.u, width: panW, textAlign: 'center'}}>
+              <T size={s * (side.label.length > 12 ? 0.42 : side.label.length > 6 ? 0.52 : 0.72)} weight={900} color={t.fg}>{glue(side.label)}</T>
             </div>
           </React.Fragment>
         );
@@ -356,7 +356,7 @@ export const SearchBar: React.FC<Base & {query: string; results?: string[]; engi
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** PriceTag: a hanging tag swings in; the old price gets struck out and the new one stamps in. */
-export const PriceTag: React.FC<Base & {product: string; newPrice: string; oldPrice?: string; note?: string; tone?: Tone}> = ({product, newPrice, oldPrice, note, tone = 'secondary', durationInFrames}) => {
+export const PriceTag: React.FC<Base & {product: string; newPrice: string; oldPrice?: string; note?: string; tone?: Tone}> = ({product, newPrice, oldPrice, note, tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width} = useVideoConfig();
   const safe = useSafe();
@@ -471,7 +471,7 @@ export const WorldMap: React.FC<Base & {pins: {label: string; place?: string; x?
   pins,
   title,
   connect = false,
-  tone = 'secondary',
+  tone = 'paper',
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
@@ -622,7 +622,7 @@ export const BeforeAfter: React.FC<Base & {before: {title: string; lines?: strin
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** Newspaper: a front page spins in (classic movie newspaper), settles, and a stamp thumps down. */
-export const Newspaper: React.FC<Base & {headline: string; paper?: string; sub?: string; date?: string; stamp?: string}> = ({headline, paper = 'THE DAILY', sub, date, stamp, durationInFrames}) => {
+export const Newspaper: React.FC<Base & {headline: string; paper?: string; sub?: string; date?: string; stamp?: string; tone?: Tone}> = ({headline, paper = 'THE DAILY', sub, date, stamp, tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width} = useVideoConfig();
   const safe = useSafe();
@@ -633,7 +633,7 @@ export const Newspaper: React.FC<Base & {headline: string; paper?: string; sub?:
   const pw = Math.min(safe.w * 0.94, 900 * safe.u);
   const ph = Math.min(safe.h * 0.9, pw * 1.35);
   return (
-    <SceneBg tone="dark">
+    <SceneBg tone={tone}>
       <div style={{position: 'absolute', left: width / 2 - pw / 2, top: safe.y + (safe.h - ph) / 2, width: pw, height: ph, background: colors.paper, border: edge(6 * safe.u), boxShadow: hardShadow(20 * safe.u), transform: `rotate(${(1 - spin) * 720 - 2}deg) scale(${0.1 + 0.9 * spin})`, padding: `${26 * safe.u}px ${30 * safe.u}px`, display: 'flex', flexDirection: 'column', gap: 16 * safe.u, overflow: 'hidden'}}>
         <div style={{textAlign: 'center', borderBottom: `${6 * safe.u}px double ${colors.line}`, paddingBottom: 10 * safe.u}}>
           <T size={s * 0.9} weight={900} style={{letterSpacing: '0.02em'}}>{paper}</T>
@@ -669,19 +669,21 @@ export const Newspaper: React.FC<Base & {headline: string; paper?: string; sub?:
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** Battery: fill level animates from→to with a percentage; red when low, bolt when charging. */
-export const Battery: React.FC<Base & {from?: number; to: number; label?: string; suffix?: string; tone?: Tone}> = ({from = 100, to, label, suffix = ' %', tone = 'secondary', durationInFrames}) => {
+export const Battery: React.FC<Base & {from?: number; to: number; label?: string; suffix?: string; tone?: Tone}> = ({from = 100, to, label, suffix = ' %', tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const {width} = useVideoConfig();
   const safe = useSafe();
   const t = TONE[tone];
   const s = useS(110, 70);
   const v = interpolate(frame, [durationInFrames * 0.12, durationInFrames * 0.7], [from, to], {...clamp, easing: Easing.inOut(Easing.cubic)});
-  const bw = safe.isShort ? Math.min(safe.w * 0.5, 480 * safe.u) : safe.h * 0.3;
-  const bh = bw * 1.9;
+  const top = safe.y + safe.h * (safe.isShort ? 0.07 : 0.12);
+  // Fit battery + readout + label inside the safe area, so nothing reaches the caption band.
+  const below = 50 * safe.u + s * 1.35 + (label ? 12 * safe.u + s * 0.95 : 0);
+  const bh = Math.min((safe.isShort ? Math.min(safe.w * 0.5, 480 * safe.u) : safe.h * 0.3) * 1.9, safe.y + safe.h - top - below);
+  const bw = bh / 1.9;
   const low = v < 20;
   const charging = to > from;
   const blink = low && Math.floor(frame / 6) % 2 === 0 ? 0.55 : 1;
-  const top = safe.y + safe.h * 0.12;
   return (
     <SceneBg tone={tone}>
       <div style={{position: 'absolute', left: width / 2 - bw * 0.18, top: top - 40 * safe.u, width: bw * 0.36, height: 50 * safe.u, background: colors.line, borderRadius: `${12 * safe.u}px ${12 * safe.u}px 0 0`}} />
@@ -706,7 +708,7 @@ export const Battery: React.FC<Base & {from?: number; to: number; label?: string
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 /** Terminal: a dark console types commands ($) and prints their output line by line. */
-export const Terminal: React.FC<Base & {lines: {t: 'cmd' | 'out'; text: string}[]; title?: string}> = ({lines, title = 'terminal', durationInFrames}) => {
+export const Terminal: React.FC<Base & {lines: {t: 'cmd' | 'out'; text: string}[]; title?: string; tone?: Tone}> = ({lines, title = 'terminal', tone = 'paper', durationInFrames}) => {
   const frame = useCurrentFrame();
   const safe = useSafe();
   const s = useS(72, 46);
@@ -722,7 +724,7 @@ export const Terminal: React.FC<Base & {lines: {t: 'cmd' | 'out'; text: string}[
   });
   const caret = Math.floor(frame / 8) % 2 === 0;
   return (
-    <SceneBg tone="secondary">
+    <SceneBg tone={tone}>
       <Center>
         <div style={{alignSelf: 'stretch', border: edge(7 * safe.u), borderRadius: 18 * safe.u, overflow: 'hidden', boxShadow: hardShadow(16 * safe.u)}}>
           <div style={{background: colors.paper, borderBottom: `${6 * safe.u}px solid ${colors.line}`, padding: `${12 * safe.u}px ${18 * safe.u}px`, display: 'flex', alignItems: 'center', gap: 12 * safe.u}}>
@@ -745,6 +747,82 @@ export const Terminal: React.FC<Base & {lines: {t: 'cmd' | 'out'; text: string}[
                   </div>
                 );
               })}
+            </div>
+          </ScreenTreatment>
+        </div>
+      </Center>
+    </SceneBg>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+/** Spreadsheet: a sheet window opens; rows fill in cell by cell behind a moving selection; one row gets marked. */
+export const Spreadsheet: React.FC<Base & {columns: string[]; rows: string[][]; title?: string; highlight?: number; tone?: Tone}> = ({
+  columns,
+  rows,
+  title = 'Spreadsheet',
+  highlight,
+  tone = 'paper',
+  durationInFrames,
+}) => {
+  const frame = useCurrentFrame();
+  const {width} = useVideoConfig();
+  const safe = useSafe();
+  const s = useS(92, 56);
+  const step = useStep();
+  const hi = highlight ?? rows.length - 1;
+  const open = spring({frame, fps: 30, config: {damping: 15, stiffness: 160}});
+  const w = Math.min(safe.w * 0.98, 980 * safe.u);
+  const numW = 64 * safe.u;
+  const colW = (w - numW) / Math.max(1, columns.length);
+  const rowH = s * 1.75;
+  const cells = rows.length * columns.length;
+  // every cell gets its own beat between 15 % and 75 % of the cut; the marker lands after that
+  const at = (r: number, c: number) => durationInFrames * (0.15 + (0.6 * (r * columns.length + c)) / Math.max(1, cells));
+  const done = durationInFrames * 0.78;
+  const mark = step(done, 6);
+  let cur: [number, number] = [0, 0];
+  rows.forEach((row, r) => row.forEach((_, c) => (frame >= at(r, c) ? (cur = [r, c]) : null)));
+  const line = edge(3 * safe.u);
+  const cell = (key: string | number, txt: React.ReactNode, cw: number, extra?: React.CSSProperties) => (
+    <div key={key} style={{width: cw, height: rowH, borderRight: line, display: 'flex', alignItems: 'center', padding: `0 ${12 * safe.u}px`, overflow: 'hidden', whiteSpace: 'nowrap', ...extra}}>
+      {txt}
+    </div>
+  );
+  return (
+    <SceneBg tone={tone}>
+      <Center>
+        <div style={{width: w, border: edge(7 * safe.u), borderRadius: 14 * safe.u, overflow: 'hidden', background: colors.white, boxShadow: hardShadow(16 * safe.u), transform: `scale(${0.6 + 0.4 * open})`, opacity: Math.min(1, open * 1.5)}}>
+          <div style={{background: colors.paper, borderBottom: edge(6 * safe.u), padding: `${12 * safe.u}px ${18 * safe.u}px`, display: 'flex', alignItems: 'center', gap: 14 * safe.u}}>
+            <div style={{width: 40 * safe.u, height: 40 * safe.u, background: colors.primary, border: edge(4 * safe.u), borderRadius: 6 * safe.u, display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 3 * safe.u, padding: 4 * safe.u}}>
+              {[0, 1, 2, 3].map((k) => (
+                <span key={k} style={{background: colors.white}} />
+              ))}
+            </div>
+            <T size={s * 0.62} weight={800}>{glue(title)}</T>
+          </div>
+          <ScreenTreatment lines={0.06}>
+            <div style={{position: 'relative'}}>
+              <div style={{display: 'flex', background: '#E9E5DE', borderBottom: line}}>
+                {cell('n', '', numW)}
+                {columns.map((c, i) => cell(i, <T size={s * 0.6} weight={900}>{glue(c)}</T>, colW))}
+              </div>
+              {rows.map((row, r) => {
+                const isHi = r === hi;
+                return (
+                  <div key={r} style={{display: 'flex', borderBottom: line, background: isHi ? `rgba(211,72,61,${0.9 * mark})` : 'transparent'}}>
+                    {cell('n', <T size={s * 0.42} weight={700} color={colors.grey}>{r + 1}</T>, numW, {justifyContent: 'center', padding: 0, background: '#E9E5DE'})}
+                    {columns.map((_, c) => {
+                      const txt = row[c] ?? '';
+                      const typed = Math.round(interpolate(frame, [at(r, c), at(r, c) + 5], [0, txt.length], clamp));
+                      return cell(c, <T size={s * 0.66} weight={isHi && mark > 0.5 ? 900 : 700} color={isHi && mark > 0.5 ? colors.white : colors.dark}>{glue(txt.slice(0, typed))}</T>, colW);
+                    })}
+                  </div>
+                );
+              })}
+              {frame >= at(0, 0) && frame < done ? (
+                <div style={{position: 'absolute', left: numW + cur[1] * colW, top: rowH * (cur[0] + 1) + 3 * safe.u, width: colW, height: rowH, border: `${6 * safe.u}px solid ${colors.primary}`, pointerEvents: 'none'}} />
+              ) : null}
             </div>
           </ScreenTreatment>
         </div>
