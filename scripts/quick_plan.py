@@ -2,6 +2,11 @@
 """Build the RHYTHM SKELETON of an edit plan from the word-level transcript.
 
     python3 scripts/quick_plan.py <project> [--head 3.0] [--insert 2.2] [--max-insert 5] [--start 0 --end 58]
+                                            [--style <reference>]
+
+--style: follow a style card from scripts/style_ref.py (knowledge/styles/<reference>/style.json): its rhythm
+(head / insert / hook lengths), transition mix, zoom scales, caption style and scene background. Explicit
+flags still win. The card's graphics beats are printed so the agent can map them while filling the slots.
 
 Quick mode rule set (shorts): talking head ~3 s → cutaway (b-roll / image / animated scene)
 1.5–3 s, never > 5 s → back to the face with a punch-in → ... The hook (first ~2.5 s) and the
@@ -15,9 +20,51 @@ Claude then replaces every TODO (see SKILL.md → Quick). Slots may be deleted o
 Refuses to overwrite an existing plan.json unless --force.
 """
 import argparse
+import json
 import sys
 
-from common import fmt_t, is_social, load_json, load_theme, project_dir, save_json
+from common import ROOT, fmt_t, is_social, load_json, load_theme, project_dir, save_json
+
+TRANSITION_NAMES = {"cut", "whip", "zoom", "flash", "slide", "box", "iris", "dip", "dots", "squares"}
+
+
+def load_style(slug: str) -> dict:
+    p = ROOT / "knowledge" / "styles" / slug / "style.json"
+    if not p.exists():
+        sys.exit(f"error: no style card {p} (python3 scripts/style_ref.py add <url-or-file>)")
+    card = load_json(p)
+    todo = json.dumps(card).count('"TODO"')
+    if todo:
+        print(f"warning: style card {slug!r} still has {todo} TODO fields: only the measured rhythm is used for those")
+    return card
+
+
+def known(v, allowed=None):
+    """A filled-in card value (not TODO / empty), optionally one of `allowed`."""
+    if v in (None, "", "TODO", [], {}):
+        return None
+    if allowed is not None and v not in allowed:
+        return None
+    return v
+
+
+def transition_cycle(mix) -> list[str] | None:
+    """Style card transitions.mix ({"cut": 6, "whip": 2} or ["cut", "whip", ...]) → the order slots cycle through."""
+    if isinstance(mix, list):
+        seq = [t for t in mix if t in TRANSITION_NAMES]
+        return seq or None
+    if isinstance(mix, dict):
+        counts = {t: int(n) for t, n in mix.items() if t in TRANSITION_NAMES and isinstance(n, (int, float)) and n > 0}
+        if not counts:
+            return None
+        seq, left = [], dict(counts)
+        while any(left.values()):  # spread each kind evenly instead of in blocks
+            for t in sorted(left, key=lambda k: -counts[k]):
+                if left[t]:
+                    seq.append(t)
+                    left[t] -= 1
+        return seq
+    return None
 
 DEFAULTS = {
     #          head  insert max   hook  end-hold
@@ -72,6 +119,7 @@ def main() -> None:
     ap.add_argument("--end", type=float, help="source out-point (s)")
     ap.add_argument("--platform", default="all", choices=["all", "tiktok", "reels", "shorts", "youtube"])
     ap.add_argument("--no-post-roll", action="store_true", help="don't append the outro (brand/brand.json → outro)")
+    ap.add_argument("--style", help="follow a style card (knowledge/styles/<name>/style.json, see scripts/style_ref.py)")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
@@ -79,6 +127,14 @@ def main() -> None:
     info = load_json(proj / "project.json")
     fmt = args.format or info["format"]
     head, insert, max_insert, hook, end_hold = DEFAULTS[fmt]
+    style = load_style(args.style) if args.style else None
+    if style:
+        r = style.get("rhythm") or {}
+        head = known(r.get("head")) or head
+        insert = known(r.get("insert")) or insert
+        max_insert = max(known(r.get("maxInsert")) or max_insert, insert + 0.5)
+        hook = known(r.get("hook")) or hook
+        end_hold = known(r.get("endHold")) or end_hold
     head = args.head or head
     insert = args.insert or insert
     max_insert = args.max_insert or max_insert
@@ -127,6 +183,13 @@ def main() -> None:
         y = 150 if "top" in corner else 1920 - 520 - h
         watermark = {"src": logo["file"], "x": x, "y": y, "w": w, "h": h}
 
+    social_cycle = ["cut", "whip", "cut", "zoom"]
+    zoom_cycle = [1.12, 1.0, 1.18, 1.06]
+    if style:
+        social_cycle = transition_cycle((style.get("transitions") or {}).get("mix")) or social_cycle
+        sc = known((style.get("zooms") or {}).get("scales"))
+        if isinstance(sc, list) and all(isinstance(x, (int, float)) and 1.0 <= x <= 1.6 for x in sc):
+            zoom_cycle = sc
     pts = boundary_candidates(words)
     cuts, overlays, zooms = [], [], []
     t = snap(hook, pts, window=0.8)
@@ -140,7 +203,7 @@ def main() -> None:
             break
         cuts.append({
             "start": a, "end": round(b, 2), "type": "TODO",
-            "transition": ["cut", "whip", "cut", "zoom"][k % 4] if is_social(fmt) else "cut",
+            "transition": social_cycle[k % len(social_cycle)] if is_social(fmt) or style else "cut",
             "spoken": spoken(words, a, b),
         })
         if a - head_start >= (1.8 if is_social(fmt) else 4):
@@ -152,7 +215,7 @@ def main() -> None:
                 slot["note"] = "split-screen: use position seam (box sits on the seam, captions go below it)"
             overlays.append(slot)
         # every return to the face gets a different framing (jump-cut energy)
-        zooms.append({"start": round(b, 2), "end": 0, "scale": [1.12, 1.0, 1.18, 1.06][k % 4], "ease": "snap"})
+        zooms.append({"start": round(b, 2), "end": 0, "scale": zoom_cycle[k % len(zoom_cycle)], "ease": "snap"})
         head_start = b
         # vary head stretches a little so the rhythm doesn't feel mechanical
         jitter = [0.0, 0.4, -0.3, 0.2][k % 4] if is_social(fmt) else [0, 4, -3, 2][k % 4]
@@ -199,6 +262,15 @@ def main() -> None:
     # Shorts only, and not when the source already carries its own end card.
     if is_social(fmt) and not args.no_post_roll and not plan["layout"]["outro"] and theme.get("outro", {}).get("style", "none") != "none":
         plan["postRoll"] = {"duration": theme["outro"]["duration"]}
+    if style:
+        cap = style.get("captions") or {}
+        if known(cap.get("style"), {"outline", "white", "plain", "clean"}):
+            plan["captions"]["style"] = cap["style"]
+        if isinstance(known(cap.get("maxWords")), int):
+            plan["captions"]["maxWords"] = cap["maxWords"]
+        if known(style.get("sceneBg"), {"auto", "classic", "field", "poster"}):
+            plan["sceneBg"] = style["sceneBg"]
+        plan["styleRef"] = style.get("slug", args.style)
     save_json(plan_path, plan)
 
     cover = sum(c["end"] - c["start"] for c in cuts)
@@ -211,6 +283,15 @@ def main() -> None:
         print(f"  #{i:02d} {fmt_t(o['start'])}–{fmt_t(o['end'])} {o['component']:<9} “{o['spoken']}”")
     if splits or edit_end < duration:
         print(f"\nlayout: split-screen {[(r['start'], r['end']) for r in splits]} · outro from {edit_end if edit_end < duration else '—'}s (left untouched)")
+    if style:
+        beats = style.get("graphics") or []
+        print(f"\nSTYLE {plan['styleRef']}: rhythm head {head}s / insert {insert}s (max {max_insert}) / hook {hook}s · "
+              f"transitions {social_cycle} · zooms {zoom_cycle}")
+        if beats:
+            print("graphics beats in the reference (map the ones that fit what is said; see the card's style.md):")
+            for g in beats[:30]:
+                print(f"  {g.get('t', '?'):>6}  {g.get('what', '')[:60]:<60} → {g.get('component', '?')}")
+        print(f"check the pace afterwards: python3 scripts/style_ref.py compare {plan['styleRef']} {args.project}")
     print(f"\n→ {plan_path}")
 
 

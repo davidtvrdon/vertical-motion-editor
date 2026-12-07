@@ -5,6 +5,9 @@ description: Study a library of reference videos (motion-graphics tutorials, or 
 
 # Learn from reference videos
 
+One video the user wants their edit to look like ("edit mine like this")? That is the `match-video-style` skill, not this one.
+This skill distils general rules from many videos.
+
 Goal: turn raw reference videos into **(1)** per-video notes, **(2)** concrete rules in
 `video-motion-graphics-ai-editor/references/motion-principles.md` Part B, and **(3)** a backlog of components worth building.
 Raw videos never go into git. Only the distilled knowledge does. Respect the creators: learn the *technique*, never copy their branding,
