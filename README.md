@@ -76,6 +76,31 @@ Open your agent in this folder and talk to it.
 **Advanced** (exact clips, images, texts). Fill the shot-list table in `templates/brief-advanced.md` (phrase → element → file/props, with `LOCKED` rows) and put your files into `projects/<name>/assets/`:
 > Edit ~/Videos/clip.mov, advanced. The brief is in projects/clip/brief.md, assets are in the folder.
 
+### Edit it like a video you like (`match-video-style`)
+
+Seen a Reel, Short or TikTok whose editing you love? Paste the link next to your own clip:
+> Edit ~/Videos/clip.mov like this one: https://www.instagram.com/reel/…
+
+The agent then:
+1. **Measures the reference.** It downloads it with `yt-dlp` and records the cut rhythm, the shot list, the speaking pace and still frames of every shot.
+2. **Writes a style card** (`knowledge/styles/<name>/style.md`) and shows it to you, for example:
+   > *Fast and punchy: a cut every 1.8 s, the first 2 s on the face, then a graphic or b-roll every 2–3 s. Captions: 2 words, white, uppercase, centred. Punch-ins alternate 1.0 / 1.2. Transitions: mostly hard cuts, a whip every third cutaway. Graphics: a giant counting number for every figure, a two-column comparison, an emoji pop on the punchline.*
+3. **Builds any missing graphic** (for example that two-column comparison) as a new component in **your** colours, font and box style.
+4. **Edits your clip to the card**: same pace, caption treatment, zooms and kinds of graphics, but your words, your footage, your brand and your outro.
+5. **Checks the result** against the reference (pace, cutaway share, transitions) before rendering.
+
+It copies the *technique*, never the creator's logo, footage, music or words. Only use videos you are allowed to study. If a link needs a login (Instagram often does), download the video yourself and give the agent the file instead. Cards are saved, so later you can just say:
+> Edit ~/Videos/next-clip.mov in the "punchy-reel" style.
+
+By hand:
+```bash
+python3 scripts/style_ref.py add "https://www.youtube.com/shorts/…" --name punchy-reel   # or a local file
+#   … the agent studies the stills and fills knowledge/styles/punchy-reel/style.json …
+python3 scripts/quick_plan.py demo --style punchy-reel      # plan with the card's rhythm, captions, zooms, transitions
+python3 scripts/style_ref.py compare punchy-reel demo       # the edit's pace next to the reference's
+python3 scripts/style_ref.py list                           # your saved style cards
+```
+
 Output: `projects/<name>/out/<name>-final.mp4`, plus the Pexels credits and a `facts.md` with the source of every figure shown on screen. Your outro is appended automatically.
 
 ### Manual commands (what the agent runs)
