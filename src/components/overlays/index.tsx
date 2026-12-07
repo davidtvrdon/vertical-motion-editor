@@ -2,7 +2,7 @@
  * Overlays sit ON TOP of the talking head (and captions sit on top of overlays).
  * Every overlay positions itself inside the platform safe area via useSafe().
  * Each receives its plan props plus `durationInFrames`.
- * Document new overlays in .claude/skills/motion-editor/references/components.md
+ * Document new overlays in .claude/skills/video-motion-graphics-ai-editor/references/components.md
  */
 import React from 'react';
 import {AbsoluteFill, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';

@@ -1,18 +1,18 @@
 ---
 name: clip-scout
-description: Find the strongest self-contained moments in a long video (podcast episode, interview, talk) and turn them into verified, word-exact clip ranges that the motion-editor skill then edits. Use when the user gives a long video or episode (file, URL, YouTube link, or an existing project) and asks to "find the best clips", "pick the moments", "what should we cut for shorts", or "scout this episode". Selection and verification only; rendering is motion-editor.
+description: Find the strongest self-contained moments in a long video (podcast episode, interview, talk) and turn them into verified, word-exact clip ranges that the video-motion-graphics-ai-editor skill then edits. Use when the user gives a long video or episode (file, URL, YouTube link, or an existing project) and asks to "find the best clips", "pick the moments", "what should we cut for shorts", or "scout this episode". Selection and verification only; rendering is video-motion-graphics-ai-editor.
 ---
 
 # Clip scout
 
 You are the editor who watches the whole episode and decides what is worth a short. Your output is a ranked
 list of clips whose **timestamps and quotes are checked against the transcript by a script**, then handed
-to `motion-editor`. Five excellent clips beat fifteen mediocre ones.
+to `video-motion-graphics-ai-editor`. Five excellent clips beat fifteen mediocre ones.
 
 ```
 episode ─► new_project (long) ─► transcribe ─► read ALL of it ─► shortlist ─► scout.json ─► scout_clips.py snap ─► present
                                                                                               │ FAIL → fix & re-run
-                                                              scout_clips.py cut ─► motion-editor (per clip)
+                                                              scout_clips.py cut ─► video-motion-graphics-ai-editor (per clip)
 ```
 
 ## 0. Input (no briefing needed)
@@ -38,7 +38,7 @@ tone; use the defaults below. Ask only if no media or transcript can be reached 
 source .venv/bin/activate
 python3 scripts/new_project.py <ep> <video> --format long      # <ep> = short slug, e.g. ep-56
 python3 scripts/transcribe.py <ep>                             # the brand language by default; --model medium for a fast draft
-python3 scripts/fix_words.py <ep> "chat gee pee tee=ChatGPT"   # proofread names after reading, as in motion-editor §2
+python3 scripts/fix_words.py <ep> "chat gee pee tee=ChatGPT"   # proofread names after reading, as in video-motion-graphics-ai-editor §2
 ```
 If `projects/<ep>/transcript.json` already exists, reuse it. A 60-minute `large-v3` CPU run is slow, so say
 so and start it in the background rather than going silent.
@@ -120,10 +120,10 @@ may sharpen curiosity but must describe the clip honestly. Be concise: the user 
 ```bash
 python3 scripts/scout_clips.py cut <ep> [--only 1 3]     # per clip: projects/<ep>-cN/ with source.mp4, shifted transcript, medium brief.md
 ```
-Then run `motion-editor` for each clip project from its §2 (the transcript is already there, so skip `transcribe.py`).
+Then run `video-motion-graphics-ai-editor` for each clip project from its §2 (the transcript is already there, so skip `transcribe.py`).
 Level: **medium** (the brief is prefilled from the scout). Defaults: the 9:16 short format unless the user asked for
 another (`--format portrait|square|long`), captions on in the brand language, the brand outro on. For a 16:9 two-shot source,
-follow "Clip from a longer recording" in motion-editor §2 (`shot_map.py`, listener shots). Dead air inside a clip:
+follow "Clip from a longer recording" in video-motion-graphics-ai-editor §2 (`shot_map.py`, listener shots). Dead air inside a clip:
 `splice_source.py --tighten 0.45`, then `seam_check.py` and `map_transcript.py` (never re-transcribe the cut). Keep the speaker's
 words and meaning intact: no synthetic statements, no deceptive cuts; captions reflect what was said.
 

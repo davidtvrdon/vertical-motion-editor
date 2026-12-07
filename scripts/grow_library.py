@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GROWN = ROOT / "src" / "components" / "grown"
 IDEAS = GROWN / "ideas.json"
-DOC = ROOT / ".claude" / "skills" / "motion-editor" / "references" / "grown-library.md"
+DOC = ROOT / ".claude" / "skills" / "video-motion-graphics-ai-editor" / "references" / "grown-library.md"
 
 SCENE_TPL = '''import React from 'react';
 import {colors, glue} from '../../brand';

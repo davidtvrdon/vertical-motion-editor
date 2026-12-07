@@ -32,7 +32,7 @@ from pathlib import Path
 from common import ROOT, load_env, load_json, project_dir, save_json
 
 API = "https://api.pexels.com"
-UA = "motion-editor/1.0 (Pexels API client)"
+UA = "video-motion-graphics-ai-editor/1.0 (Pexels API client)"
 CACHE = ROOT / ".cache" / "pexels"
 
 

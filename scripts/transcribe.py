@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-from common import fmt_t, load_env, load_theme, project_dir, save_json
+from common import fmt_t, load_env, load_json, load_theme, project_dir, save_json
 
 
 def fill_missing(words: list[dict]) -> list[dict]:
@@ -94,7 +94,15 @@ def main() -> None:
         asr_options={"hotwords": args.hotwords, "initial_prompt": args.hotwords if args.prompt else None},
     )
     audio = whisperx.load_audio(str(media))
-    result = model.transcribe(audio, batch_size=args.batch_size, language=args.language)
+    # the raw transcription is cached next to the media: if alignment fails (missing NLTK data, a model download
+    # refused by a proxy) a re-run skips the slow part. Keyed by input file, model and language.
+    raw = proj / f".raw_{media.stem}_{args.model}_{args.language}.json"
+    if raw.exists() and raw.stat().st_mtime >= media.stat().st_mtime:
+        print(f"reusing cached transcription {raw.name}")
+        result = load_json(raw)
+    else:
+        result = model.transcribe(audio, batch_size=args.batch_size, language=args.language)
+        save_json(raw, {"segments": result["segments"], "language": result.get("language", args.language)})
 
     print("aligning words ...")
     align_model, meta = whisperx.load_align_model(language_code=args.language, device=args.device)

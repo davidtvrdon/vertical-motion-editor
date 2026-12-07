@@ -1,4 +1,4 @@
-# Motion Editor
+# Video Motion Graphics AI Editor
 
 An **AI-agent skill + Remotion engine** that edits talking-head video in **every shape** (9:16 shorts for TikTok, Reels and YouTube Shorts; 4:5 and 1:1 feed posts; 16:9 long form for YouTube, podcasts and courses) the way a motion designer would:
 animated scenes that illustrate what's being said, relevant b-roll, word-by-word captions, punch-in cuts on a steady rhythm, and a branded outro.
@@ -17,8 +17,8 @@ The look is **yours**: you pick a visual style and bring your logo, colours, fon
 macOS/Linux directly; on Windows use WSL.
 
 ```bash
-git clone https://github.com/davidtvrdon/motion-editor.git
-cd motion-editor
+git clone https://github.com/davidtvrdon/vertical-motion-editor.git video-motion-graphics-ai-editor
+cd video-motion-graphics-ai-editor
 bash scripts/setup.sh        # npm packages, Python venv + WhisperX, sound effects, health check
 ```
 
@@ -26,7 +26,7 @@ Then open your agent in this folder and say:
 
 > **Set up my brand.**
 
-The agent runs the onboarding (`.claude/skills/motion-editor/references/onboarding.md`) and walks you through:
+The agent runs the onboarding (`.claude/skills/video-motion-graphics-ai-editor/references/onboarding.md`) and walks you through:
 
 | step | what happens |
 |---|---|
@@ -99,7 +99,7 @@ npx remotion studio src/index.ts --props=projects/demo/plan.json --public-dir=pr
 
 ## What's inside
 
-- **~150 animated scenes** (numbers, comparisons, schematics, chat windows, world maps, timelines, news cards, space/launch/film kits, icon flows, poster layouts …) and overlays (hook titles, keyword pops, stat badges, lower thirds, explainers, guest cards, CTAs), plus a set of code-drawn icons in your colours. Browse them: `npm run studio` → `GalleryShort` / `GalleryPortrait` / `GallerySquare`. Catalog: `.claude/skills/motion-editor/references/components.md`.
+- **~150 animated scenes** (numbers, comparisons, schematics, chat windows, world maps, timelines, news cards, space/launch/film kits, icon flows, poster layouts …) and overlays (hook titles, keyword pops, stat badges, lower thirds, explainers, guest cards, CTAs), plus a set of code-drawn icons in your colours. Browse them: `npm run studio` → `GalleryShort` / `GalleryPortrait` / `GallerySquare`. Catalog: `.claude/skills/video-motion-graphics-ai-editor/references/components.md`.
 - **Every format**: 9:16, 4:5, 1:1 and 16:9 from the same plan (`references/formats.md`); safe zones, caption size and layout adapt per format.
 - **Smart layout**: the face track keeps graphics off the talking head; split-screen clips get graphics on the listener's half; captions stay inside the platform safe zones.
 - **Clip scout**: finds and verifies the best moments of a long episode before editing.
@@ -126,7 +126,7 @@ Optional: HuggingFace token (speaker labels), an NVIDIA GPU (fast transcription)
 ## Layout
 
 ```
-.claude/skills/motion-editor/   the editing skill: SKILL.md + references/ (onboarding, style guide, components, schema …) + brief templates
+.claude/skills/video-motion-graphics-ai-editor/   the editing skill: SKILL.md + references/ (onboarding, style guide, components, schema …) + brief templates
 .claude/skills/clip-scout/              skill for picking the best clips from a long episode
 .claude/skills/learn-motion-references/  skill for studying reference videos
 AGENTS.md  CLAUDE.md                     entry points for other agents / Claude Code

@@ -21,7 +21,7 @@ snap  Moves each start to the nearest sentence start and each end to the nearest
       answer must come from here, never from memory.
 cut   For every clip: ffmpeg-cuts projects/<episode>-cN/source.mp4 straight from the episode,
       shifts the word timestamps so no re-transcription is needed, and writes a medium brief.md
-      prefilled with title, hook and key message. Then follow motion-editor from §2.
+      prefilled with title, hook and key message. Then follow video-motion-graphics-ai-editor from §2.
 """
 from __future__ import annotations
 
@@ -251,7 +251,7 @@ def cmd_cut(args) -> None:
                  f"{' Caveat: ' + c['caveat'] if c.get('caveat') else ''} -->\n")
         brief.write_text(text, encoding="utf-8")
         print(f"→ {name}: {sn['duration']} s, transcript shifted ({len(shifted)} words). "
-              f"Next: motion-editor §2 (detect/face pass if needed, quick_plan.py {name} …)")
+              f"Next: video-motion-graphics-ai-editor §2 (detect/face pass if needed, quick_plan.py {name} …)")
 
 
 def main() -> None:

@@ -25,3 +25,4 @@ out/
 knowledge/reference-videos/*/frames/
 knowledge/reference-videos/*/*.jpg
 knowledge/reference-videos/*/cuts.json
+.raw_*.json

@@ -166,6 +166,7 @@ export const Cutaway: React.FC<{cut: Cut; durationInFrames: number; look?: Requi
 
   let wrap: React.CSSProperties = {};
   let flash = 0;
+  let squares = -1;
   if (t === 'whip') {
     const x = (1 - inP) * 100 - outP * 100;
     const blur = Math.abs((1 - inP) + outP) > 0.02 ? 18 * Math.max(1 - inP, outP) : 0;
@@ -193,6 +194,17 @@ export const Cutaway: React.FC<{cut: Cut; durationInFrames: number; look?: Requi
       const r = Math.max(0, k) * pitch * 0.76;
       const mask = `radial-gradient(circle at center, #000 ${r}px, transparent ${r + 1.2}px)`;
       wrap = {WebkitMaskImage: mask, maskImage: mask, WebkitMaskSize: `${pitch}px ${pitch}px`, maskSize: `${pitch}px ${pitch}px`};
+    }
+  } else if (t === 'squares') {
+    // growing squares: a square grows out of the bottom-left corner until it covers the frame, with two outline
+    // squares (primary, secondary) running just ahead of its edge; reversed on the way out.
+    const kin = interpolate(frame, [0, 12], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+    const kout = interpolate(frame, [durationInFrames - 8, durationInFrames], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+    const k = Math.min(kin, 1 - kout);
+    if (k < 0.999) {
+      const side = Math.hypot(width, height) * 1.02 * k;
+      wrap = {clipPath: `inset(${Math.max(0, height - side)}px ${Math.max(0, width - side)}px 0 0)`};
+      squares = side;
     }
   } else if (t === 'box') {
     const inset = (1 - inP) * 42;
@@ -229,6 +241,23 @@ export const Cutaway: React.FC<{cut: Cut; durationInFrames: number; look?: Requi
           </CaptionBand>
         ) : null}
       </AbsoluteFill>
+      {squares >= 0
+        ? [1.12, 1.26].map((k, i) => (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                width: squares * k,
+                height: squares * k,
+                boxSizing: 'border-box',
+                border: `${10 * (Math.min(width, height) / 1080)}px solid ${i === 0 ? colors.primary : colors.secondary}`,
+                pointerEvents: 'none',
+              }}
+            />
+          ))
+        : null}
       {flash > 0 ? <AbsoluteFill style={{background: 'white', opacity: flash}} /> : null}
       {flash < 0 ? <AbsoluteFill style={{background: 'black', opacity: -flash}} /> : null}
     </AbsoluteFill>

@@ -37,7 +37,7 @@ OVERLAYS = {
 # split-screen overlays: drawn on the seam between the two halves
 SPLIT_OVERLAYS = {"VsSeam", "SeamTicker", "NameTags", "SeamBadge"}
 OVERLAYS |= SPLIT_OVERLAYS
-TRANSITIONS = {"cut", "whip", "zoom", "flash", "slide", "box", "iris", "dip", "dots"}
+TRANSITIONS = {"cut", "whip", "zoom", "flash", "slide", "box", "iris", "dip", "dots", "squares"}
 TONES = {"paper", "primary", "dark", "secondary"}
 
 # ideas the editing runs added to the library (scripts/grow_library.py): src/components/grown/ideas.json
