@@ -58,6 +58,12 @@ against the transcript; this skill then decides *how* they look. Each chosen cli
 source is already a single clip (≈ ≤ 90 s), when the user pinned exact timestamps (advanced level), or when the whole recording is
 the deliverable (a 16:9 edit of a full episode). Say in one line that you skipped it and why.
 
+### 0a2. "Edit it like this video"? Use a style card (`match-video-style`)
+
+When the user gives a video they like (a link or a file) as the model for the edit, follow the `match-video-style` skill:
+`python3 scripts/style_ref.py add <link>`, study and fill the card, then plan with `quick_plan.py <name> --style <card>`
+and check with `style_ref.py compare`. Existing cards: `python3 scripts/style_ref.py list`. Copy technique, never their assets or words.
+
 ### 0b. Clean the speech (default for every clip)
 
 Cut dead air and filler sounds ("ehm", "uh", "um", breaths, a false start that repeats a word) before planning, unless the user

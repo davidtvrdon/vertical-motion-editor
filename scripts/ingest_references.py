@@ -59,6 +59,12 @@ def scene_cuts(path: Path, threshold: float) -> list[float]:
 _MODEL = {}
 
 
+def _wpm(transcript: str, duration: float) -> float | None:
+    """Speaking rate from the transcript text (words per minute of video)."""
+    words = re.sub(r"\[[^\]]*\]", " ", transcript).split()
+    return round(len(words) / duration * 60) if duration else None
+
+
 def transcribe(path: Path, language: str | None) -> str | None:
     try:
         import whisperx  # noqa
@@ -72,9 +78,10 @@ def transcribe(path: Path, language: str | None) -> str | None:
     return "\n".join(f"[{fmt_t(s['start'])}] {s['text'].strip()}" for s in res["segments"])
 
 
-def process(video: Path, fps: float, do_transcribe: bool, language: str | None, threshold: float) -> dict:
-    slug = slugify(video.stem)
-    d = OUT / slug
+def process(video: Path, fps: float, do_transcribe: bool, language: str | None, threshold: float,
+            out: Path = OUT, slug: str | None = None) -> dict:
+    slug = slug or slugify(video.stem)
+    d = out / slug
     if (d / "index.md").exists():
         return {"slug": slug, "skipped": True}
     (d / "frames").mkdir(parents=True, exist_ok=True)
@@ -120,6 +127,7 @@ def process(video: Path, fps: float, do_transcribe: bool, language: str | None, 
     (d / "cuts.json").write_text(json.dumps({"cuts": cuts, **stats}, indent=2))
 
     transcript = transcribe(video, language) if do_transcribe else None
+    stats["words_per_min"] = _wpm(transcript, meta["duration"]) if transcript else None
     if transcript:
         (d / "transcript.txt").write_text(transcript, encoding="utf-8")
 

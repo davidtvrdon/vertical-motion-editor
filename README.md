@@ -103,6 +103,7 @@ npx remotion studio src/index.ts --props=projects/demo/plan.json --public-dir=pr
 - **Every format**: 9:16, 4:5, 1:1 and 16:9 from the same plan (`references/formats.md`); safe zones, caption size and layout adapt per format.
 - **Smart layout**: the face track keeps graphics off the talking head; split-screen clips get graphics on the listener's half; captions stay inside the platform safe zones.
 - **Clip scout**: finds and verifies the best moments of a long episode before editing.
+- **Match a video you like**: paste a YouTube / Instagram / TikTok link (or a file) and say "edit mine like this". The agent measures its pace, studies its captions, zooms, transitions and graphics, writes a style card, builds any missing graphics in *your* theme and edits your video to that card (`scripts/style_ref.py`, `quick_plan.py --style`). It copies the technique, never the creator's logo, footage, music or words.
 - **Clean speech**: filler words and dead air are cut word-exact before planning; `seam_check.py` listens to every cut.
 - **A rhythm engine** that snaps cuts to pauses and word starts, plus a validator that checks timing, files and repetition.
 - **Film look** (grain, paper texture, gate weave, aberration), tuned per style.
@@ -117,18 +118,19 @@ npx remotion studio src/index.ts --props=projects/demo/plan.json --public-dir=pr
 | system | Node.js 18+, npm, ffmpeg/ffprobe, Python 3.10–3.13 | everything |
 | npm | `remotion`, `@remotion/cli`, `@remotion/bundler`, `@remotion/renderer`, `@remotion/fonts`, `@remotion/media-utils`, `react` 19, `typescript` | rendering |
 | npm (maps) | `d3-geo`, `topojson-client`, `world-atlas` | map scenes |
-| pip | `whisperx` (PyTorch), `numpy`, `pillow`, `opencv-python-headless` | transcription, analysis, sound effects |
+| pip | `whisperx` (PyTorch), `numpy`, `pillow`, `opencv-python-headless`, `yt-dlp` | transcription, analysis, sound effects, reference downloads |
 | accounts | a free **Pexels** API key (yours) | b-roll |
 | network (once) | npm, pip, Hugging Face (Whisper models), Google Fonts, Remotion's headless Chrome | downloads |
 
-Optional: HuggingFace token (speaker labels), an NVIDIA GPU (fast transcription), `yt-dlp` (reference videos), the OpusClip connector (`references/opusclip.md`).
+Optional: HuggingFace token (speaker labels), an NVIDIA GPU (fast transcription), `yt-dlp` (installed by setup; downloads reference videos from a link), the OpusClip connector (`references/opusclip.md`).
 
 ## Layout
 
 ```
 .claude/skills/video-motion-graphics-ai-editor/   the editing skill: SKILL.md + references/ (onboarding, style guide, components, schema …) + brief templates
 .claude/skills/clip-scout/              skill for picking the best clips from a long episode
-.claude/skills/learn-motion-references/  skill for studying reference videos
+.claude/skills/match-video-style/        skill for editing in the style of one video you like
+.claude/skills/learn-motion-references/  skill for learning general rules from many reference videos
 AGENTS.md  CLAUDE.md                     entry points for other agents / Claude Code
 brand/                                   your brand.json (and an example)
 src/                                     Remotion: Edit composition, BrandBox, captions, scenes, overlays, outro, theme/

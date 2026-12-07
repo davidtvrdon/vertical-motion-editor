@@ -24,6 +24,7 @@ SKILL.md §9 is the loop; the manual steps below are for components that belong 
 6. `npm run typecheck`.
 
 ## Recreate a style from a reference video
+Whole-video style (rhythm, captions, transitions and every graphic): the `match-video-style` skill (`scripts/style_ref.py`). For one effect:
 1. `python3 scripts/ingest_references.py <folder-with-the-clip>` produces contact sheets at 2 fps plus shot-change timestamps.
 2. For precise motion, extract a dense burst around the moment: `ffmpeg -ss 12.0 -t 1.5 -i ref.mp4 -vf fps=15,scale=480:-2,tile=5x5 burst.jpg`.
 3. Describe it as layers (bg / mid / fg), timings in frames and easing, then build it as a component with the theme tokens (don't copy the reference's branding).

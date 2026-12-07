@@ -77,7 +77,7 @@ def main() -> None:
     venv_ok = VENV_PY.exists()
     add("Python venv (.venv)", venv_ok, "found" if venv_ok else "missing", "run: bash scripts/setup.sh")
     if venv_ok:
-        for mod, why, req in (("whisperx", "word-level transcription", True), ("numpy", "layout detection, sound effects", True), ("PIL", "logo colours, image sizes (pillow)", False), ("cv2", "face tracking for the no-cover rule (opencv)", False)):
+        for mod, why, req in (("whisperx", "word-level transcription", True), ("numpy", "layout detection, sound effects", True), ("PIL", "logo colours, image sizes (pillow)", False), ("cv2", "face tracking for the no-cover rule (opencv)", False), ("yt_dlp", "style references from a link (yt-dlp)", False)):
             ok = subprocess.run([str(VENV_PY), "-c", f"import {mod}"], capture_output=True).returncode == 0
             add(f"python: {mod}", ok, why if ok else "not importable", "run: .venv/bin/pip install -r requirements.txt", required=req)
 

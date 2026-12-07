@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:-$HOME/.claude/skills}"
 mkdir -p "$TARGET"
-for s in video-motion-graphics-ai-editor clip-scout learn-motion-references; do
+for s in video-motion-graphics-ai-editor clip-scout match-video-style learn-motion-references; do
   rm -rf "$TARGET/$s"
   cp -R "$ROOT/.claude/skills/$s" "$TARGET/$s"
   printf '%s\n' "$ROOT" > "$TARGET/$s/ENGINE_DIR"

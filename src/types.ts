@@ -188,6 +188,8 @@ export type EditPlan = {
    *  'field' = a light moving dot field, alternating with floating icons on it, scene tones kept light;
    *  'poster' = the poster backdrop (dot lattice + floating 3D icons) on every scene */
   sceneBg?: 'auto' | 'classic' | 'field' | 'poster';
+  /** Style card the plan follows (knowledge/styles/<styleRef>/style.json, scripts/style_ref.py). Informational. */
+  styleRef?: string;
   /**
    * Keep the talking head in a smaller framed window (a crop of the source) on the poster background, all the time:
    * captions sit below the window and never cover the face; overlays go in the band above.

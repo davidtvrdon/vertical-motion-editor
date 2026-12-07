@@ -5,3 +5,5 @@ numpy
 pillow
 # Face + active-speaker detection (scripts/analyze_faces.py)
 opencv-python-headless>=4.9
+# Downloading a reference video from a link (scripts/style_ref.py, skill match-video-style)
+yt-dlp
