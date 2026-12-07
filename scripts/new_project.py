@@ -20,7 +20,7 @@ from pathlib import Path
 
 from common import BRAND, ffprobe, FORMAT_HELP, FORMATS, need, project_dir, ROOT, save_json
 
-TEMPLATES = ROOT / ".claude" / "skills" / "motion-editor" / "templates"
+TEMPLATES = ROOT / ".claude" / "skills" / "video-motion-graphics-ai-editor" / "templates"
 
 
 def main() -> None:

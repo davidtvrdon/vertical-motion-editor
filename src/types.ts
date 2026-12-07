@@ -21,7 +21,7 @@ export type Word = {
 };
 
 /** iris = circle opens from the centre, dip = a 4-frame dip to black before a hard cut, dots = halftone wipe (2026) */
-export type Transition = 'cut' | 'whip' | 'zoom' | 'flash' | 'slide' | 'box' | 'iris' | 'dip' | 'dots';
+export type Transition = 'cut' | 'whip' | 'zoom' | 'flash' | 'slide' | 'box' | 'iris' | 'dip' | 'dots' | 'squares';
 
 export type Zoom = {
   start: number;

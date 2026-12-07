@@ -386,6 +386,7 @@ Backdrops stay low-contrast behind the content. Keep the busiest ones (`collage`
 | `iris` | a circle opens from the centre: the "click" reveal, after the speaker says "click", "start", "launch" | whoosh |
 | `dip` | a 4-frame dip to dark into a hard cut: a punchline or a hard topic change | none |
 | `dots` | halftone wipe: a grid of dots swells until it fills the frame and shrinks away on exit; slower than the others so it is seen | whoosh |
+| `squares` | growing squares: a square grows from the bottom-left corner until it covers the frame, two outline squares (primary, secondary) run ahead of its edge; reversed on exit | whoosh |
 
 Use 3–5 kinds per video, each motivated by something on screen.
 

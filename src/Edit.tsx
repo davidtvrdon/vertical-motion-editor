@@ -15,7 +15,7 @@ import {insetsFor, LayoutProvider} from './lib/safe';
 import type {Cut, EditPlan, Sfx} from './types';
 
 /** Transitions that get an automatic whoosh when audio.autoSfx is on. */
-const WHOOSH = new Set(['whip', 'slide', 'zoom', 'box', 'dots']);
+const WHOOSH = new Set(['whip', 'slide', 'zoom', 'box', 'dots', 'squares']);
 
 /** Whoosh sits at 70 % of sfxVolume: audible on the cut, never on top of the voice (user preference). */
 const WHOOSH_LEVEL = 0.7;

@@ -1,9 +1,9 @@
 ---
-name: motion-editor
+name: video-motion-graphics-ai-editor
 description: Edit talking-head and spoken video of any shape - vertical shorts (TikTok, Instagram Reels, YouTube Shorts), 4:5 and square feed posts, and 16:9 long form (YouTube, podcasts, talks, courses) - with motion graphics, b-roll, captions, fact/source tags and a branded outro, using Remotion + WhisperX word timestamps. Includes a first-run onboarding (dependencies, the user's own free Pexels API key, brand materials, a visual style, an outro), QA tools that measure the rendered file and every jump cut, and three levels - quick ("just edit this"), medium (a brief with context), advanced (exact clips, images and timestamps). Triggers - "edit this video", "make a short", "make a square/4:5 post", "edit this YouTube video", "add motion graphics", "add b-roll", "quick edit", "cut this for TikTok/Reels", "use this brief", "set up my brand", "install the video editor", "change my style", "change my outro".
 ---
 
-# Motion editor
+# Video motion graphics AI editor
 
 You are the editor. The video is **code**: you write `projects/<name>/plan.json` (the edit plan) and Remotion renders
 it. You never touch a timeline GUI. WhisperX gives you word timestamps, so every visual lands on the word it
@@ -136,6 +136,8 @@ Understand the argument and the one idea worth a clip, before you plan anything.
   `python3 scripts/map_transcript.py <name>`, then `fix_words.py`.
 - Two people on a side-by-side recording: `python3 scripts/shot_map.py <name>` maps who is on screen vs. who speaks; cover every shot of the
   *listener* with a cutaway and set `source.focusTrack` (with a `region` to show one person's half).
+  Then `python3 scripts/two_shot_seams.py <name>` lists every side-by-side two-shot (even short ones `shot_map.py` merges away):
+  each needs a `focusTrack` entry, or the vertical crop sits on the seam and shows a sliver of both people.
 
 Shorts longer than ~60 s: pick the strongest 30–60 s window with a hook in the first sentence and a complete thought. Pass it as
 `--start/--end` to `quick_plan.py`, or set `source.start` + `duration`.
@@ -241,7 +243,7 @@ Steps:
    - **Go beyond repeating the words**: build schematics and scenes that show how things work (`references/motion-principles.md` → "Go further than the words"). A cutaway that only shows the spoken sentence as text is the weakest option.
    - Motion rules (`references/motion-principles.md`): cut on action/at the peak of the ease curve, one animated text at a time, focus on one element (earlier ones dim), texture everything (the theme's `look` does it), a landed title is still.
    - Never three identical scene types in a row. Rotate tones (`secondary` → `primary` → `paper` → `dark`).
-   - `transition`: mostly `cut`. Use `whip`/`zoom`/`slide` on every 2nd–3rd cutaway for energy, `flash` for a reveal, `iris` after a "click / start" moment, `dip` before a punchline, `dots` (halftone wipe) for a calm section change. Every non-cut transition needs a reason on screen. `box` is the signature reveal, so use it sparingly (1–2× per short).
+   - `transition`: mostly `cut`. Use `whip`/`zoom`/`slide` on every 2nd–3rd cutaway for energy, `flash` for a reveal, `iris` after a "click / start" moment, `dip` before a punchline, `dots` (halftone wipe) or `squares` (growing squares from the corner) for a calm section change. Every non-cut transition needs a reason on screen. `box` is the signature reveal, so use it sparingly (1–2× per short).
 3. For each **overlay slot** (on the face), prefer an **`Explainer`** when the stretch explains something: a live scene in a card above the face (a `CountryMap` for places, `LayerStack` for infrastructure, `Versus` for "X, not Y", `DecisionCard` for an argument), so the face stays on while the mechanism is shown. Otherwise pick the one thing worth reinforcing: `KeywordPop` (2–3 words, not a verbatim caption), `StatBadge`, `IconBurst` (a thing: cloud, chip, robot…), `NewsTicker` (a fresh announcement), `QuoteBubble` (someone is quoted), `MeterBar` (risk / battery / hype as a value), `Pointer` (look at this), `ListOverlay`, `ProductCard`, `GuestCard` (a guest's name and role on first appearance). Vary them: the same overlay type at most twice per short. If nothing fits, **delete the slot**: an empty face stretch is better than noise. Last slot: `CTA` ("Follow for more", "Full video on YouTube") or the payoff.
 4. `captions.emphasis`: 3–6 words (names, numbers, the keyword) that get the highlighted box (`outline` caption style only; `white` and `plain` ignore it).
 5. When b-roll is justified, queries must be concrete and visual in English: `"editor red pen editing manuscript"`, not `"productivity"`.

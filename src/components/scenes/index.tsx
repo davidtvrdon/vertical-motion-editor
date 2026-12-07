@@ -2,7 +2,7 @@
  * Scenes are FULL-FRAME animated cutaways (the "animation" alternative to b-roll).
  * Used from plan.cuts[] with {type: "scene", scene: "<Name>", props: {...}}.
  * Each receives its props plus `durationInFrames`. Keep text inside the safe area.
- * Document new scenes in .claude/skills/motion-editor/references/components.md
+ * Document new scenes in .claude/skills/video-motion-graphics-ai-editor/references/components.md
  */
 import React from 'react';
 import {AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
